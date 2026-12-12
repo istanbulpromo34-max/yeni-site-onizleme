@@ -125,7 +125,16 @@
     const kume = ad => new Set((adres.get(ad) || '').split(',').filter(Boolean).map(Number));
     const durum = { sirala: adres.get('sirala') || '', renk: kume('renk'), baski: kume('baski'), stok: adres.get('stok') === '1', eko: adres.get('eko') === '1', min: adres.get('min') || '', max: adres.get('max') || '' };
     const aktif = () => durum.renk.size + durum.baski.size + (durum.stok ? 1 : 0) + (durum.eko ? 1 : 0) + (durum.min || durum.max ? 1 : 0);
-    let d, taban, sonuc = [], gosterilen = 0;
+    const BOY = +arac.dataset.boy || 36, dugme = $('[data-daha]'), durumEl = $('[data-gosterilen]');
+    const baslangic = ((+arac.dataset.sayfa || 1) - 1) * BOY;          // sayfa-2 gibi bir adresten girildiyse listenin neresindeyiz
+    let d, taban, sonuc = [], gosterilen = baslangic + izgara.children.length, toplam = +arac.dataset.toplam || 0;
+    let istemci = false, mesgul = false, durdu = false;                 // istemci: ızgarayı artık tarayıcı çiziyor
+    const kalan = () => gosterilen < toplam;
+    function durumYaz() {
+      dugme.hidden = !kalan();
+      dahaKutu.hidden = !kalan() && toplam <= BOY;
+      durumEl.textContent = kalan() ? `${sayi(gosterilen)} / ${sayi(toplam)} ürün` : `Liste sonu · ${sayi(toplam)} ürün`;
+    }
     async function hazir() {
       if (taban) return;
       d = await dizin();
@@ -145,8 +154,8 @@
       if (sifirla) { izgara.innerHTML = ''; gosterilen = 0; }
       const parca = sonuc.slice(gosterilen, gosterilen + 36);
       izgara.insertAdjacentHTML('beforeend', parca.map(p => kartHtml(p, d)).join(''));
-      gosterilen += parca.length;
-      dahaKutu.hidden = gosterilen >= sonuc.length;
+      gosterilen += parca.length; toplam = sonuc.length; istemci = true;
+      durumYaz();
       if (statik) statik.hidden = true;
       sonucEl.textContent = sayi(sonuc.length);
       const n = aktif(), fs = $('[data-filtre-sayi]'), fsn = $('[data-filtre-sonuc]');
@@ -190,11 +199,39 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     });
     $('[data-temizle]').addEventListener('click', async () => { durum.renk.clear(); durum.baski.clear(); durum.stok = durum.eko = false; durum.min = durum.max = ''; await yenile(); filtreCiz(); });
     sec.addEventListener('change', () => { durum.sirala = sec.value; yenile(); });
-    $('[data-daha]').addEventListener('click', () => ciz(false));
+    // Aşağı indikçe devamını yükle. Statik sayfada ilk tetiklemede dizin iner, liste kaldığı üründen sürer.
+    async function devam() {
+      if (mesgul || !kalan()) return false;
+      mesgul = true; dahaKutu.setAttribute('aria-busy', 'true');
+      try {
+        if (!istemci) { await hazir(); uygula(); }
+        ciz(false);
+        return true;
+      } catch { durdu = true; dugme.hidden = true; if (statik) statik.hidden = false; return false; }   // dizin gelmezse sayfa numaraları geri gelir
+      finally { mesgul = false; dahaKutu.removeAttribute('aria-busy'); }
+    }
+    async function doldur() { while (!durdu && kalan() && dahaKutu.getBoundingClientRect().top < innerHeight + 900) if (!await devam()) break; }
+    dugme.addEventListener('click', () => devam().then(doldur));
+    if ('IntersectionObserver' in window) new IntersectionObserver(g => { if (g.some(x => x.isIntersecting)) doldur(); }, { rootMargin: '900px 0px' }).observe(dahaKutu);
+    if (baslangic) izgara.insertAdjacentHTML('beforebegin', `<p class="bastan"><a class="dugme cizgi kucuk" href="${location.pathname.replace(/sayfa-\d+\/?$/, '')}">‹ Baştaki ürünleri göster</a></p>`);
+
+    // Ürüne girip geri dönünce kaldığı yere dön: yüklenen ürün sayısı ve kaydırma konumu bu sekmede saklanır.
+    const kayitAd = () => 'ip_liste:' + location.pathname + location.search;
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(kayitAd(), JSON.stringify({ n: gosterilen, y: Math.round(scrollY) })); } catch { /* gizli sekme */ } });
+    const gez = performance.getEntriesByType('navigation')[0];
+    let eski = null;
+    if (gez && gez.type === 'back_forward') try { eski = JSON.parse(sessionStorage.getItem(kayitAd())); } catch { /* yok */ }
+    async function geriYukle() {
+      if (!eski || !(eski.n > gosterilen)) return;
+      history.scrollRestoration = 'manual';
+      while (!durdu && kalan() && gosterilen < eski.n) if (!await devam()) break;
+      scrollTo(0, eski.y);
+    }
     if (anahtar === 'ara') {
       const oz = $('[data-arama-ozet]');
-      if (q) yenile().then(() => { oz.textContent = `“${q}” için ${sayi(sonuc.length)} ürün bulundu.`; document.title = `${q} – Arama | İstanbul Promo`; });
-    } else if (durum.sirala || aktif()) { sec.value = durum.sirala; yenile(); }
+      if (q) yenile().then(() => { oz.textContent = `“${q}” için ${sayi(sonuc.length)} ürün bulundu.`; document.title = `${q} – Arama | İstanbul Promo`; }).then(geriYukle);
+    } else if (durum.sirala || aktif()) { sec.value = durum.sirala; yenile().then(geriYukle); }
+    else { durumYaz(); if (statik && kalan() && 'IntersectionObserver' in window) statik.hidden = true; geriYukle(); }
   }
 
   /* ---------- Ürün sayfası ---------- */

@@ -217,7 +217,11 @@ dialog.menu{height:90dvh}
 .arac-sayi b{color:var(--m)}
 .arac .dugme b{background:var(--k);color:#fff;min-width:20px;height:20px;border-radius:10px;font-size:12px;display:inline-grid;place-items:center;padding:0 5px}
 .sirala select{height:44px;border-radius:999px;border:1px solid var(--c);background:#fff;padding:0 34px 0 16px;font-size:15px;font-weight:600;width:100%;min-width:0;max-width:46vw;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c1c1e' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
-.daha{display:flex;justify-content:center;padding:22px 0 0}
+.daha{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 0 4px}
+.daha-durum{font-size:14px;color:var(--i)}
+.daha[aria-busy] .dugme{opacity:.55;pointer-events:none}
+.bastan{padding:0 0 12px}
+.daha,.daha~*,footer{overflow-anchor:none}
 .sayfalar{padding:26px 0 6px}
 .sayfalar ul{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 .sayfalar a,.sayfalar span{display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;border-radius:14px;font-weight:600;background:#fff;border:1px solid var(--c)}
