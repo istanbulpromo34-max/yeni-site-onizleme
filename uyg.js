@@ -44,9 +44,9 @@
       return;
     }
     const ac = ev.target.closest('[data-ac]');
-    if (ac) { const d = document.getElementById(ac.dataset.ac); if (d && !d.open) { d.showModal(); d.dispatchEvent(new Event('acildi')); } return; }
+    if (ac) { const d = document.getElementById(ac.dataset.ac); if (d && !d.open) { d.showModal ? d.showModal() : d.setAttribute('open', ''); d.dispatchEvent(new Event('acildi')); } return; }
     const kp = ev.target.closest('[data-kapat]');
-    if (kp) { kp.closest('dialog').close(); return; }
+    if (kp) { const dk = kp.closest('dialog'); dk.close ? dk.close() : dk.removeAttribute('open'); return; }
     if (ev.target.tagName === 'DIALOG') ev.target.close(); // arka plana dokunma
   });
 
