@@ -303,6 +303,69 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     ciz();
   }
 
+  /* ---------- Ana sayfa: dönen kategori halkası ----------
+     Kartlar CSS ile halkaya dizilir; burada yalnız --aci (halkanın dönüş açısı) güncellenir. Halka kendiliğinden yavaşça döner;
+     fare üstündeyken, bir kart klavyeyle seçiliyken ya da durdur düğmesine basılınca durur. Sürüklenince atılarak döner.
+     Arkada kalan karta dokunulursa sayfa açılmaz, önce o kart öne gelir. Halka ekran dışındayken çizim yapılmaz. */
+  const halkaKap = $('[data-halka]');
+  if (halkaKap && matchMedia('(prefers-reduced-motion:no-preference)').matches && CSS.supports('transform-style', 'preserve-3d')) {
+    const halka = $('.halka', halkaKap), nav = $('.hero-turler', halka), dur = $('.halka-dur', halkaKap);
+    const adim = 360 / $$('.hk', nav).length, HIZ = -8; // derece/saniye: yaklaşık 45 saniyede bir tur
+    let aci = 0, hedef = null, atalet = 0, surukle = null, surukleBitti = false, uzerinde = false, odakta = false, durdu = false, gorunur = true, son = 0, kare = 0;
+    const yaricap = () => parseFloat(getComputedStyle(halka).getPropertyValue('--r')) || 300;
+    const yakin = a => ((a % 360) + 540) % 360 - 180;
+    const kartAci = k => +k.style.getPropertyValue('--i') * adim + aci;
+    const kendi = () => !surukle && !uzerinde && !odakta && !durdu;
+    const oneGetir = k => { hedef = aci - yakin(kartAci(k)); atalet = 0; calis(); };
+    const adimAt = t => {
+      kare = 0;
+      const dt = son ? Math.min(.05, (t - son) / 1000) : 0;
+      if (hedef !== null) { const f = hedef - aci; aci += f * Math.min(1, dt * 7); if (Math.abs(f) < .05) { aci = hedef; hedef = null; } }
+      else if (!surukle && Math.abs(atalet) > 1) { aci += atalet * dt; atalet *= Math.pow(.06, dt); }
+      else if (kendi()) aci += HIZ * dt;
+      nav.style.setProperty('--aci', aci.toFixed(2) + 'deg');
+      if (gorunur && !document.hidden && (hedef !== null || (!surukle && Math.abs(atalet) > 1) || kendi())) { son = t; calis(); } else son = 0;
+    };
+    function calis() { if (!kare) kare = requestAnimationFrame(adimAt); }
+
+    halka.addEventListener('pointerdown', ev => {
+      if (ev.button) return;
+      surukle = { id: ev.pointerId, x: ev.clientX, onceki: ev.clientX, t: ev.timeStamp, hiz: 0, oynadi: false };
+      surukleBitti = false; hedef = null; atalet = 0;
+    });
+    halka.addEventListener('pointermove', ev => {
+      if (!surukle || ev.pointerId !== surukle.id) return;
+      if (!surukle.oynadi) { if (Math.abs(ev.clientX - surukle.x) < 6) return; surukle.oynadi = true; halka.setPointerCapture(ev.pointerId); halka.classList.add('surukle'); }
+      const d = (ev.clientX - surukle.onceki) * 52 / yaricap(), dt = Math.max(8, ev.timeStamp - surukle.t) / 1000;
+      aci += d; surukle.hiz = surukle.hiz * .5 + (d / dt) * .5; surukle.onceki = ev.clientX; surukle.t = ev.timeStamp; calis();
+    });
+    const birak = ev => {
+      if (!surukle || ev.pointerId !== surukle.id) return;
+      if (surukle.oynadi) { atalet = ev.timeStamp - surukle.t < 90 ? Math.max(-480, Math.min(480, surukle.hiz)) : 0; surukleBitti = true; halka.classList.remove('surukle'); }
+      surukle = null; calis();
+    };
+    halka.addEventListener('pointerup', birak);
+    halka.addEventListener('pointercancel', birak);
+    halka.addEventListener('click', ev => {
+      if (surukleBitti) { surukleBitti = false; ev.preventDefault(); ev.stopPropagation(); return; }
+      const k = ev.target.closest('.hk');
+      if (k && Math.cos(kartAci(k) * Math.PI / 180) < .35) { ev.preventDefault(); oneGetir(k); }
+    }, true);
+    halka.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') uzerinde = true; });
+    halka.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { uzerinde = false; calis(); } });
+    // Klavyeyle (Tab) gelinen kart öne döner; fareyle basılan kart için dönmez (sürükleme başlarken zıplamasın).
+    let klavye = false;
+    document.addEventListener('keydown', ev => { if (ev.key === 'Tab' || ev.key.startsWith('Arrow')) klavye = true; }, true);
+    document.addEventListener('pointerdown', () => { klavye = false; }, true);
+    nav.addEventListener('focusin', ev => { const k = ev.target.closest('.hk'); if (k && klavye) { odakta = true; oneGetir(k); } });
+    nav.addEventListener('focusout', ev => { if (!nav.contains(ev.relatedTarget)) { odakta = false; calis(); } });
+    dur.hidden = false;
+    dur.addEventListener('click', () => { durdu = !durdu; dur.setAttribute('aria-pressed', durdu); calis(); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(g => { gorunur = g[0].isIntersecting; if (gorunur) calis(); }).observe(halka);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) calis(); });
+    calis();
+  }
+
   isaretle();
   window.addEventListener('pageshow', isaretle);
   window.addEventListener('storage', ev => { if (ev.key === ANAHTAR) isaretle(); });

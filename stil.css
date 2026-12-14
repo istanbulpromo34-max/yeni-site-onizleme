@@ -138,8 +138,32 @@ dialog.menu{height:90dvh}
 .hk-tum .hk-g{background:var(--m);color:#fff}
 .hk-tum svg{width:30px;height:30px}
 @media(hover:hover){.hk:hover .hk-g{transform:translateY(-2px);box-shadow:var(--golge)}.hk:hover img{transform:scale(1.06)}}
-@media(max-width:639px){.hero-turler .hk:nth-child(n+12):not(:last-child){display:none}}
+@media(max-width:639px) and (prefers-reduced-motion:reduce){.hero-turler .hk:nth-child(n+12):not(:last-child){display:none}}
 @media(min-width:640px) and (max-width:899px){.hero-turler{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* Kategori halkası: hareket azaltma kapalıysa aynı bağlantılar dönen bir 3B kart halkasına dizilir; uyg.js döndürür,
+   fareyle ya da parmakla sürüklenir. Hareket azaltma açıksa (ya da 3B yoksa) ızgara olarak kalır.
+   --yuz kartın bize bakma oranıdır (1 önde, 0 yanda, -1 arkada): arkadaki kartlar soluk, yazıları gizli. */
+.halka-kap{position:relative}
+.halka-dur{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .halka{--kw:104px;--kh:calc(var(--kw) + 46px);--r:270px;--egim:-11deg;--ust:35%;position:relative;height:300px;perspective:1100px;overflow:clip;margin-inline:calc(-1*clamp(14px,4vw,40px));touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent)}
+  .halka.surukle{cursor:grabbing}
+  .halka .hero-turler{display:block;position:absolute;left:50%;top:var(--ust);width:0;height:0;transform-style:preserve-3d;transform:translateZ(calc(var(--r) * -.25)) rotateX(var(--egim)) rotateY(var(--aci,0deg))}
+  .halka .hk{--yuz:cos(calc(var(--i) * 360deg / var(--n) + var(--aci,0deg)));position:absolute;left:calc(var(--kw) / -2);top:calc(var(--kh) / -2);width:var(--kw);height:var(--kh);padding:7px 7px 8px;gap:5px;
+    background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,22,.05),0 8px 20px rgba(20,20,22,.1);transform:rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r));opacity:calc(.14 + .86 * max(0, var(--yuz)))}
+  .halka .hk-g{border-radius:14px}
+  .halka img,.halka svg{-webkit-user-drag:none;pointer-events:none}
+  .halka .hk b{font-size:12px;min-height:2.4em;opacity:clamp(0, calc(var(--yuz) * 3), 1)}
+  .halka-dur{display:grid;place-items:center;position:absolute;right:0;bottom:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--c);background:var(--cam);-webkit-backdrop-filter:var(--bulanik);backdrop-filter:var(--bulanik);color:var(--m);cursor:pointer;transition:border-color .15s}
+  .halka-dur[hidden]{display:none}
+  .halka-dur svg:last-child,.halka-dur[aria-pressed=true] svg:first-child{display:none}
+  .halka-dur[aria-pressed=true] svg:last-child{display:block}
+  @media(hover:hover){.halka-dur:hover{border-color:var(--m)}}
+  @media(min-width:640px){.halka{--kw:118px;--r:304px;height:330px;perspective:1300px}}
+  @media(min-width:900px){.halka{--kw:124px;--r:318px;height:370px;perspective:1400px;margin-inline:-12px -40px}.halka .hk b{font-size:13px}.halka-dur{right:-8px}}
+  @media(min-width:1200px){.halka{--kw:132px;--r:338px;height:390px}}
+}
 
 /* ---- Bölümler ---- */
 .bolum{padding:clamp(30px,5.5vw,72px) 0}
