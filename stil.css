@@ -126,9 +126,11 @@ dialog.menu{height:90dvh}
 .hero-ic{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .hero-yan>.hero-alt{margin-top:0}
 .ustluk{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--k);font-weight:700;margin-bottom:10px}
-.hero h1{font-size:clamp(24px,7.9vw,62px);line-height:1.03;letter-spacing:-.035em;font-weight:760;text-wrap:balance}
-/* Başlığın değişen sonu kendi satırındadır; değişirken yalnız o satır kayar, sayfanın geri kalanı yerinden oynamaz. */
+.hero h1{font-size:clamp(30px,9.4vw,64px);line-height:1.03;letter-spacing:-.035em;font-weight:760;text-wrap:balance}
+/* Başlığın değişen sonu her zaman iki satırdır (sayı + "çeşit", ürün adı); değişirken yalnız bu iki satır birlikte kayar,
+   sayfanın geri kalanı yerinden oynamaz. */
 .donen{display:block;color:var(--k);white-space:nowrap}
+.donen-s{display:block}
 .donen-g{display:inline-grid;overflow:hidden;vertical-align:top;padding-block:.06em .14em;margin-block:-.06em -.14em}
 .donen-g>span{grid-area:1/1;transition:transform .6s cubic-bezier(.2,.75,.2,1),opacity .45s,filter .45s}
 .donen-g>.gir{transform:translateY(100%);opacity:0;filter:blur(6px);transition:none}
@@ -428,8 +430,8 @@ dialog.menu{height:90dvh}
   .oneri{left:0;right:0}
   .hero{padding:44px 0 20px}
   .hero-ic{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px 56px;align-items:end}
-  /* İki sütunda başlığın değişen satırı (en uzunu "289 çeşit defter ve ajanda") sol sütuna tek satır sığsın */
-  .hero h1{font-size:clamp(34px,calc(4.7vw - 7px),56px)}
+  /* İki sütunda başlığın en geniş satırı ("Logonuzu taşıyacak", ~8,9 em) sol sütuna tek satır sığsın */
+  .hero h1{font-size:clamp(40px,calc(5vw + 2px),64px)}
   .hero .cipler{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}
   .hk b{font-size:14px}
   .hk{border-radius:28px;padding:8px 8px 10px}

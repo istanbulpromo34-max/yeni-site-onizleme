@@ -304,20 +304,21 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
   }
 
   /* ---------- Ana sayfa: başlıkta değişen ürün türü ----------
-     Başlığın sonu ("4.005 promosyon ürünü") sırayla tür ve gerçek ürün sayısıyla değişir: "713 kalem", "380 saat"…
+     Başlığın iki satırlık sonu ("4.000+ çeşit / promosyon ürünü") sırayla tür ve gerçek ürün sayısıyla değişir: "713 çeşit / kalem"…
      Asıl metin ekran okuyucu ve arama motoru için yerinde kalır; değişen kopya aria-hidden. Hareket azaltma açıksa değişmez.
      Üç turun sonunda ilk ifadede durur; başlık ekranda değilken ya da sekme arkadayken bekler. */
   const donen = $('[data-donen]');
   if (donen && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
-    const liste = JSON.parse(donen.dataset.donen), ilk = donen.textContent;
-    donen.innerHTML = `<span class="gizli">${esc(ilk)}</span><span class="donen-g" aria-hidden="true"><span>${esc(ilk)}</span></span>`;
+    const liste = JSON.parse(donen.dataset.donen);
+    const ifade = ([ust, alt]) => `<span class="donen-s">${esc(ust)}</span><span class="donen-s">${esc(alt)}</span>`;
+    donen.innerHTML = `<span class="gizli">${esc(liste[0].join(' '))}</span><span class="donen-g" aria-hidden="true"><span>${ifade(liste[0])}</span></span>`;
     const g = donen.lastElementChild;
     let sira = 0, adim = 0, gorunur = true;
     const zaman = setInterval(() => {
       if (!gorunur || document.hidden) return;
       sira = (sira + 1) % liste.length;
       const eski = g.lastElementChild, yeni = document.createElement('span');
-      yeni.textContent = liste[sira]; yeni.className = 'gir'; g.append(yeni);
+      yeni.innerHTML = ifade(liste[sira]); yeni.className = 'gir'; g.append(yeni);
       yeni.getBoundingClientRect(); // başlangıç konumu çizilsin, sonra kayarak girsin
       yeni.className = ''; eski.className = 'cik';
       setTimeout(() => eski.remove(), 650);
