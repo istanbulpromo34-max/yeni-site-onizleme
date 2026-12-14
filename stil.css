@@ -161,7 +161,7 @@ dialog.menu{height:90dvh}
   .halka-dur[aria-pressed=true] svg:last-child{display:block}
   @media(hover:hover){.halka-dur:hover{border-color:var(--m)}}
   @media(min-width:640px){.halka{--kw:118px;--r:304px;height:330px;perspective:1300px}}
-  @media(min-width:900px){.halka{--kw:124px;--r:318px;height:370px;perspective:1400px;margin-inline:-12px -40px}.halka .hk b{font-size:13px}.halka-dur{right:-8px}}
+  @media(min-width:900px){.halka{--kw:124px;--r:318px;height:370px;perspective:1400px;margin-inline:-12px -40px}.halka .hk b{font-size:13px}}
   @media(min-width:1200px){.halka{--kw:132px;--r:338px;height:390px}}
 }
 
