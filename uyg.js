@@ -303,6 +303,29 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     ciz();
   }
 
+  /* ---------- Ana sayfa: başlıkta değişen ürün türü ----------
+     Başlığın sonu ("4.005 promosyon ürünü") sırayla tür ve gerçek ürün sayısıyla değişir: "713 kalem", "380 saat"…
+     Asıl metin ekran okuyucu ve arama motoru için yerinde kalır; değişen kopya aria-hidden. Hareket azaltma açıksa değişmez.
+     Üç turun sonunda ilk ifadede durur; başlık ekranda değilken ya da sekme arkadayken bekler. */
+  const donen = $('[data-donen]');
+  if (donen && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+    const liste = JSON.parse(donen.dataset.donen), ilk = donen.textContent;
+    donen.innerHTML = `<span class="gizli">${esc(ilk)}</span><span class="donen-g" aria-hidden="true"><span>${esc(ilk)}</span></span>`;
+    const g = donen.lastElementChild;
+    let sira = 0, adim = 0, gorunur = true;
+    const zaman = setInterval(() => {
+      if (!gorunur || document.hidden) return;
+      sira = (sira + 1) % liste.length;
+      const eski = g.lastElementChild, yeni = document.createElement('span');
+      yeni.textContent = liste[sira]; yeni.className = 'gir'; g.append(yeni);
+      yeni.getBoundingClientRect(); // başlangıç konumu çizilsin, sonra kayarak girsin
+      yeni.className = ''; eski.className = 'cik';
+      setTimeout(() => eski.remove(), 650);
+      if (++adim >= liste.length * 3) clearInterval(zaman);
+    }, 2600);
+    if ('IntersectionObserver' in window) new IntersectionObserver(x => { gorunur = x[0].isIntersecting; }).observe(donen);
+  }
+
   /* ---------- Ana sayfa: akan kategori şeridi ----------
      Akış CSS ile yapılır; burada yalnız durdur/sürdür düğmesi var (kendiliğinden hareket eden içerik durdurulabilmeli). */
   const akis = $('[data-akis]');
