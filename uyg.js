@@ -35,6 +35,28 @@
     b.hidden = false; clearTimeout(bz); bz = setTimeout(() => { b.hidden = true; }, 3400);
   }
 
+  /* ---------- Menü sekmeleri ---------- */
+  function sekme(t, odak) {
+    const tl = t.closest('[role=tablist]');
+    for (const x of tl.querySelectorAll('[role=tab]')) {
+      const sec = x === t; x.setAttribute('aria-selected', sec); x.tabIndex = sec ? 0 : -1;
+      const p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !sec;
+    }
+    const pn = tl.parentElement.querySelector('.menu-paneller'); if (pn) pn.scrollTop = 0;
+    if (odak) t.focus();
+  }
+  document.addEventListener('keydown', ev => {
+    const t = ev.target.closest && ev.target.closest('[role=tab]'); if (!t) return;
+    const hep = [...t.closest('[role=tablist]').querySelectorAll('[role=tab]')], i = hep.indexOf(t);
+    const yeni = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: hep.length - 1 }[ev.key];
+    if (yeni === undefined) return;
+    ev.preventDefault(); sekme(hep[(yeni + hep.length) % hep.length], true);
+  });
+  if (matchMedia('(hover:hover) and (min-width:900px)').matches) {
+    let hz; // fare sekmenin üstünde kısa süre durunca o bölüm açılır
+    document.addEventListener('mouseover', ev => { const t = ev.target.closest('[role=tab]'); clearTimeout(hz); if (t && t.getAttribute('aria-selected') !== 'true') hz = setTimeout(() => sekme(t), 140); });
+  }
+
   document.addEventListener('click', ev => {
     const b = ev.target.closest('.ekle');
     if (b) {
@@ -43,6 +65,8 @@
       else { const g = $('.kart-gorsel > img', k); L.ekle({ s, a: $('.kart-ad', k).textContent.trim(), k: k.dataset.k || '', r: g ? g.getAttribute('src') : '', f: +k.dataset.f || 0, renk: '', adet: '' }); bildir('Teklif listesine eklendi', true); }
       return;
     }
+    const st = ev.target.closest('[role=tab]');
+    if (st) { sekme(st); return; }
     const ac = ev.target.closest('[data-ac]');
     if (ac) { const d = document.getElementById(ac.dataset.ac); if (d && !d.open) { d.showModal ? d.showModal() : d.setAttribute('open', ''); d.dispatchEvent(new Event('acildi')); } return; }
     const kp = ev.target.closest('[data-kapat]');
