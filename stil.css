@@ -235,6 +235,19 @@ dialog.menu{height:90dvh}
 .kart-gorsel img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;padding:7%;transition:transform .35s}
 .gorselsiz{display:grid;place-items:center;width:100%;height:100%;background:#efede8}
 .gorselsiz img{width:56px!important;height:56px!important;opacity:.35;padding:0!important;mix-blend-mode:normal!important}
+/* Aynı adlı ürünleri ayıran bilgi (ebat, öne çıkan özellik ya da renkler) */
+.kart-ek{font-size:13px;color:#3a3a40;font-weight:560;line-height:1.3;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h1-ek{display:block;font-size:.52em;line-height:1.25;color:var(--i);font-weight:560;letter-spacing:-.01em;margin-top:6px}
+/* Ürün sayfası: aynı adlı ürünün diğer seçenekleri */
+.secenekler{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
+.secenekler a{display:grid;grid-template-columns:56px minmax(0,1fr) auto;grid-template-areas:"g ad fiyat" "g kod fiyat";column-gap:12px;align-items:center;padding:8px 14px 8px 8px;border:1px solid var(--c);border-radius:16px;background:var(--kart);color:inherit;text-decoration:none;min-height:72px;transition:border-color .2s,transform .2s,box-shadow .2s}
+.secenekler a:hover{border-color:#c9c9d0;transform:translateY(-2px);box-shadow:0 6px 16px -10px rgba(20,20,22,.3)}
+.secenekler img,.secenekler .sec-bos{grid-area:g;width:56px;height:56px;border-radius:10px;object-fit:contain;background:var(--c2)}
+.sec-ad{grid-area:ad;font-weight:620;font-size:14.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec-kod{grid-area:kod;font-size:12.5px;color:var(--i)}
+.sec-fiyat{grid-area:fiyat;font-weight:650;font-size:14px;white-space:nowrap}
+@media (min-width:640px){.secenekler{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.secenekler{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kart-ad{font-size:14.5px;font-weight:620;line-height:1.3;padding:10px 12px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2.6em + 10px)}
 .kart-govde{padding:4px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
 .kart-kod{font-size:12px;color:var(--i);letter-spacing:.01em;font-variant-numeric:tabular-nums}
@@ -295,6 +308,16 @@ dialog.menu{height:90dvh}
 .ilgili h2,.bilgi h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:12px}
 .bilgi{max-width:74ch;padding-bottom:40px}
 .bilgi p{color:#3a3a40;margin-top:10px}
+/* Sık sorulan sorular: soru satırına dokununca cevap açılır; kapalı cevap da sayfada (arama motoru okur). */
+.sss{max-width:74ch;padding-bottom:48px}
+.sss h2{font-size:clamp(20px,2.6vw,26px);letter-spacing:-.025em;line-height:1.12;font-weight:720;margin-bottom:8px}
+.sss details{border-bottom:1px solid var(--c)}
+.sss summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;padding:12px 0;font-weight:620;font-size:16.5px;line-height:1.35}
+.sss summary::-webkit-details-marker{display:none}
+.sss summary::after{content:"";flex:none;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.sss details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.sss details p{color:#3a3a40;padding:0 0 16px;margin:0}
+@media(hover:hover){.sss summary:hover{color:var(--k)}}
 .bos-durum{padding:36px 0 60px;display:grid;gap:16px;justify-items:start;color:#3a3a40}
 
 /* ---- Ürün sayfası ---- */

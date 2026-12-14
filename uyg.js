@@ -77,7 +77,7 @@
   /* ---------- Arama ve filtre dizini (ilk kullanımda yüklenir) ---------- */
   let dizinSoz;
   const dizin = () => dizinSoz || (dizinSoz = fetch(`${TABAN}veri/dizin.json?v=${SURUM}`).then(r => r.json()).then(d => {
-    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? d.onek + x[5] : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`) }));
+    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? d.onek + x[5] : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`) }));
     return d;
   }));
   function ara(d, q) {
@@ -96,11 +96,11 @@
     return son.sort((a, b) => b[0] - a[0] || a[1].i - b[1].i).map(x => x[1]);
   }
   function kartHtml(p, d) {
-    const g = p.r ? `<img src="${esc(p.r)}" alt="${esc(p.a)}" width="400" height="400" loading="lazy" decoding="async">` : `<span class="gorselsiz" aria-hidden="true"><img src="${TABAN}gorsel/simge.png" alt="" width="64" height="64" loading="lazy"></span>`;
+    const g = p.r ? `<img src="${esc(p.r)}" alt="${esc(p.a + (p.ek ? ' – ' + p.ek : ''))}" width="400" height="400" loading="lazy" decoding="async">` : `<span class="gorselsiz" aria-hidden="true"><img src="${TABAN}gorsel/simge.png" alt="" width="64" height="64" loading="lazy"></span>`;
     const stok = p.st > 0 ? `<p class="stok var">Stokta ${sayi(p.st)} adet</p>` : (p.fl & 2) ? '<p class="stok ozel">Siparişe özel üretim</p>' : '<p class="stok">Stok için sorunuz</p>';
     const nk = p.rn.length ? `<p class="noktalar" aria-label="${p.rn.length} renk">${p.rn.slice(0, 6).map(i => `<i class="nokta" style="background:${d.renk[i][1]}" title="${esc(d.renk[i][0])}"></i>`).join('')}${p.rn.length > 6 ? `<span>+${p.rn.length - 6}</span>` : ''}</p>` : '';
     const fy = p.f ? `<p class="fiyat"><b>${para(p.f)} TL</b> <span>${(p.fl & 4) ? 'KDV dahil' : '+ KDV'}</span></p>` : '<p class="fiyat sor"><b>Fiyat sorunuz</b></p>';
-    return `<article class="kart" data-s="${esc(p.s)}" data-k="${esc(p.k)}" data-f="${p.f || ''}"><a class="kart-bag" href="${TABAN}${esc(p.s)}"><span class="kart-gorsel">${g}</span><h3 class="kart-ad">${esc(p.a)}</h3></a><div class="kart-govde">${p.k ? `<p class="kart-kod">${esc(p.k)}</p>` : ''}${stok}${nk}<div class="kart-alt">${fy}<button type="button" class="ekle" aria-pressed="false" aria-label="Teklif listesine ekle: ${esc(p.a)}">${ARTI}${TIK}</button></div></div></article>`;
+    return `<article class="kart" data-s="${esc(p.s)}" data-k="${esc(p.k)}" data-f="${p.f || ''}"><a class="kart-bag" href="${TABAN}${esc(p.s)}"><span class="kart-gorsel">${g}</span><h3 class="kart-ad">${esc(p.a)}</h3></a><div class="kart-govde">${p.ek ? `<p class="kart-ek">${esc(p.ek)}</p>` : ''}${p.k ? `<p class="kart-kod">${esc(p.k)}</p>` : ''}${stok}${nk}<div class="kart-alt">${fy}<button type="button" class="ekle" aria-pressed="false" aria-label="Teklif listesine ekle: ${esc(p.a)}">${ARTI}${TIK}</button></div></div></article>`;
   }
 
   /* ---------- Üst çubuktaki arama: yazarken öneri ---------- */
