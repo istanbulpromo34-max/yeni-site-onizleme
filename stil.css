@@ -186,6 +186,9 @@ dialog.menu{height:90dvh}
 
 /* ---- Ürün kartı ve ızgara ---- */
 .izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* Ana sayfa vitrini: telefonda ilk 12, üç sütunda ilk 18 ürün (satırlar dolu kalsın) */
+@media(max-width:639px){.vitrin-izgara>.kart:nth-child(n+13){display:none}}
+@media(min-width:640px) and (max-width:899px){.vitrin-izgara>.kart:nth-child(n+19){display:none}}
 .kart{position:relative;background:var(--kart);border-radius:var(--r);border:1px solid rgba(20,20,22,.06);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s,box-shadow .2s}
 .kart-bag{display:block}
 .kart-bag::after{content:"";position:absolute;inset:0}
@@ -438,7 +441,6 @@ dialog.menu{height:90dvh}
   .karolar.genis{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:clamp(14px,4vw,40px);margin-inline:calc(-1*clamp(14px,4vw,40px));padding:2px clamp(14px,4vw,40px) 6px;scrollbar-width:none}
   .karolar.genis::-webkit-scrollbar{display:none}
   .karolar.genis .karo{flex:0 0 44%;scroll-snap-align:start}
-  #vitrin .kart:nth-child(n+7){display:none}
   .alt nav{display:none}
   .turler a{min-height:64px;padding:6px}
   .turler img{width:50px;height:50px}
