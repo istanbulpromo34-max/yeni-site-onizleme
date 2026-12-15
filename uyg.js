@@ -52,6 +52,23 @@
     if (yeni === undefined) return;
     ev.preventDefault(); sekme(hep[(yeni + hep.length) % hep.length], true);
   });
+  // Ürün kartı: cam yüzeydeki ışık fareyi izler (CSS --mx/--my). Yalnız fareli cihazda ve hareket azaltma kapalıyken.
+  if (matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) {
+    let hedef = null, x = 0, y = 0, bekliyor = false;
+    document.addEventListener('pointermove', ev => {
+      const k = ev.target.closest && ev.target.closest('.kart');
+      if (!k) return;
+      hedef = k; x = ev.clientX; y = ev.clientY;
+      if (bekliyor) return;
+      bekliyor = true;
+      requestAnimationFrame(() => {
+        bekliyor = false;
+        const b = hedef.getBoundingClientRect();
+        hedef.style.setProperty('--mx', ((x - b.left) / b.width * 100).toFixed(1) + '%');
+        hedef.style.setProperty('--my', ((y - b.top) / b.height * 100).toFixed(1) + '%');
+      });
+    }, { passive: true });
+  }
   if (matchMedia('(hover:hover) and (min-width:900px)').matches) {
     let hz; // fare sekmenin üstünde kısa süre durunca o bölüm açılır
     document.addEventListener('mouseover', ev => { const t = ev.target.closest('[role=tab]'); clearTimeout(hz); if (t && t.getAttribute('aria-selected') !== 'true') hz = setTimeout(() => sekme(t), 140); });

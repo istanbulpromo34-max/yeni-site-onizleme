@@ -172,6 +172,8 @@ dialog.menu{height:90dvh}
 .akis-dur[hidden]{display:none}
 @media(hover:hover){.akis-dur:hover{border-color:var(--m)}}
 @media(prefers-reduced-motion:reduce){
+  .kart,.kart:hover,.kart:active{transform:none}
+  .kart:hover .kart-gorsel img{transform:none}
   .akis-kap .akis{overflow-x:auto;scrollbar-width:none;perspective:none;-webkit-mask-image:none;mask-image:none;padding-inline:clamp(14px,4vw,40px)}
   .akis::-webkit-scrollbar{display:none}
   .akis-kap .akis-duzlem{transform:none}
@@ -228,11 +230,27 @@ dialog.menu{height:90dvh}
 /* Ana sayfa vitrini: telefonda ilk 12, üç sütunda ilk 18 ürün (satırlar dolu kalsın) */
 @media(max-width:639px){.vitrin-izgara>.kart:nth-child(n+13){display:none}}
 @media(min-width:640px) and (max-width:899px){.vitrin-izgara>.kart:nth-child(n+19){display:none}}
-.kart{position:relative;background:var(--kart);border-radius:var(--r);border:1px solid rgba(20,20,22,.06);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s,box-shadow .2s}
+/* Ürün kartı: Apple tarzı cam. Sert tek gölge yerine yumuşak, katmanlı ve dağınık gölge; üstte cam parlaklığı, kenarda beyaz ince
+   çerçeve. Fare kartın üstündeyken ışık imleci izler (--mx/--my, uyg.js), kart yükselir ve gölge yayılır. Kartın tamamı bağlantıdır. */
+.kart{--mx:22%;--my:-10%;--isik:0;position:relative;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(140% 90% at var(--mx) var(--my),rgba(255,255,255,calc(.55 + var(--isik) * .45)),rgba(255,255,255,0) 58%),
+    radial-gradient(90% 60% at 100% 100%,rgba(214,226,246,.32),rgba(214,226,246,0) 70%),
+    radial-gradient(80% 55% at 0% 85%,rgba(250,228,206,.30),rgba(250,228,206,0) 70%),
+    linear-gradient(165deg,rgba(255,255,255,.88),rgba(252,251,248,.66));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -1px 0 rgba(20,20,22,.035),
+    0 0 0 .5px rgba(20,20,22,.05),0 2px 4px -1px rgba(20,20,22,.04),0 14px 30px -16px rgba(40,34,28,.16),0 34px 64px -36px rgba(40,34,28,.14);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)}
+/* İmleci izleyen ince ışık çerçevesi (yalnız kenar): */
+.kart::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:1;opacity:var(--isik);transition:opacity .4s;
+  background:radial-gradient(180px circle at var(--mx) var(--my),rgba(176,138,46,.55),rgba(200,28,44,.18) 45%,rgba(255,255,255,0) 75%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .kart-bag{display:block}
 .kart-bag::after{content:"";position:absolute;inset:0}
-.kart-gorsel{display:grid;place-items:center;aspect-ratio:1;background:#f7f6f3;overflow:hidden}
-.kart-gorsel img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;padding:7%;transition:transform .35s}
+.kart-gorsel{display:grid;place-items:center;aspect-ratio:1;margin:6px 6px 0;border-radius:16px;overflow:hidden;
+  background:linear-gradient(180deg,#f8f7f4,#f1efea);box-shadow:inset 0 0 0 1px rgba(20,20,22,.03),inset 0 -10px 24px -18px rgba(20,20,22,.18)}
+.kart-gorsel img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;padding:7%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .gorselsiz{display:grid;place-items:center;width:100%;height:100%;background:#efede8}
 .gorselsiz img{width:56px!important;height:56px!important;opacity:.35;padding:0!important;mix-blend-mode:normal!important}
 /* Aynı adlı ürünleri ayıran bilgi (ebat, öne çıkan özellik ya da renkler) */
@@ -268,7 +286,17 @@ dialog.menu{height:90dvh}
 .ekle[aria-pressed=true]{background:var(--m);color:#fff;border-color:var(--m)}
 .ekle[aria-pressed=true] svg:first-child{display:none} .ekle[aria-pressed=true] svg:last-child{display:block}
 .ekle:active{transform:scale(.92)}
-@media(hover:hover){.kart:hover{transform:translateY(-2px);box-shadow:var(--golge)}.kart:hover .kart-gorsel img{transform:scale(1.035)}.ekle:hover{border-color:var(--m)}}
+@media(hover:hover){
+  .kart:hover{--isik:1;transform:translateY(-5px);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.5),inset 0 -1px 0 rgba(20,20,22,.03),
+    0 0 0 .5px rgba(20,20,22,.06),0 6px 12px -6px rgba(20,20,22,.08),0 26px 48px -20px rgba(40,34,28,.24),0 56px 96px -48px rgba(40,34,28,.22)}
+  .kart:hover .kart-gorsel img{transform:scale(1.06)}
+  .kart:hover .kart-ad{color:var(--k)}
+  .ekle:hover{border-color:var(--m)}}
+.kart-ad{transition:color .25s}
+/* Dokunmatikte basınca kart hafifçe içe göçer; klavyede kartın tamamı çerçevelenir. */
+.kart:active{transform:translateY(-1px) scale(.985);transition-duration:.12s}
+.kart:has(.kart-bag:focus-visible){outline:2px solid var(--m);outline-offset:3px}
+.kart-bag:focus-visible{outline:none}
 
 /* ---- Liste sayfası ---- */
 .kirinti{padding:12px 0 0;overflow-x:auto;scrollbar-width:none}
