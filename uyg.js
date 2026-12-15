@@ -94,15 +94,18 @@
   /* ---------- Arama ve filtre dizini (ilk kullanımda yüklenir) ---------- */
   let dizinSoz;
   const dizin = () => dizinSoz || (dizinSoz = fetch(`${TABAN}veri/dizin.json?v=${SURUM}`).then(r => r.json()).then(d => {
-    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? d.onek + x[5] : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`) }));
+    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? d.onek + x[5] : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
     return d;
   }));
   function ara(d, q) {
     const nq = norm(q); if (!nq) return [];
+    // Yazılan sözcük bir alt türün adındaysa (termos → Termoslar) üst tür adı sayılmaz: "termos" yazınca "Termos ve Kupa"
+    // türündeki kupalar gelmez. Alt tür adında yoksa (teknoloji) üst tür adı da sayılır, tür yine bulunur.
     const soz = nq.split(' '), son = [];
-    for (const p of d.liste) {
-      let ok = true; for (const t of soz) if (!p.n.includes(t)) { ok = false; break; }
-      if (!ok) continue;
+    const uyar = alan => d.liste.filter(p => soz.every(t => p[alan].includes(t)));
+    const altta = d.alt.some(a => { const n = norm(a[0]); return !n.startsWith('diger ') && soz.every(t => n.includes(t)); }); // "Diğer Teknoloji" gibi artık alt türler sayılmaz
+    let aday = altta ? uyar('ns') : uyar('n'); if (!aday.length) aday = uyar('n');
+    for (const p of aday) {
       let puan = 0;
       if (p.nk && p.nk === nq) puan += 1000; else if (p.nk && p.nk.endsWith(' ' + nq)) puan += 400;
       if (p.na === nq) puan += 300; else if (p.na.startsWith(nq)) puan += 120; else if (` ${p.na} `.includes(` ${nq} `)) puan += 80; else if (p.na.includes(nq)) puan += 40;
@@ -120,9 +123,8 @@
     return `<article class="kart" data-s="${esc(p.s)}" data-k="${esc(p.k)}" data-f="${p.f || ''}"><a class="kart-bag" href="${TABAN}${esc(p.s)}"><span class="kart-gorsel">${g}</span><h3 class="kart-ad">${esc(p.a)}</h3></a><div class="kart-govde">${p.ek ? `<p class="kart-ek">${esc(p.ek)}</p>` : ''}${p.k ? `<p class="kart-kod">${esc(p.k)}</p>` : ''}${stok}${nk}<div class="kart-alt">${fy}<button type="button" class="ekle" aria-pressed="false" aria-label="Teklif listesine ekle: ${esc(p.a)}">${ARTI}${TIK}</button></div></div></article>`;
   }
 
-  /* ---------- Üst çubuktaki arama: yazarken öneri ---------- */
-  const form = $('.ara');
-  if (form) {
+  /* ---------- Arama kutuları (üst çubuk ve ana sayfadaki büyük kutu): yazarken öneri ---------- */
+  for (const form of $$('.ara')) {
     const giris = $('input', form), kutu = $('.oneri', form);
     let sira = 0, zam;
     const q0 = new URLSearchParams(location.search).get('q'); if (q0 && document.documentElement.dataset.tip === 'arama') giris.value = q0;
@@ -163,6 +165,7 @@
   if (arac) {
     const anahtar = arac.dataset.liste, izgara = $('[data-izgara]'), statik = $('.sayfalar'), dahaKutu = $('.daha'), sonucEl = $('[data-sonuc]'), sec = $('[data-sirala]'), fd = $('#filtre'), fic = $('[data-filtre-ic]'), bos = $('[data-bos]');
     const adres = new URLSearchParams(location.search), q = adres.get('q') || '';
+    const kolAd = adres.get('kol') || ''; let kolBaslik = ''; // cümle kartından: aramayı bir koleksiyonla daralt
     const kume = ad => new Set((adres.get(ad) || '').split(',').filter(Boolean).map(Number));
     const durum = { sirala: adres.get('sirala') || '', renk: kume('renk'), baski: kume('baski'), stok: adres.get('stok') === '1', eko: adres.get('eko') === '1', min: adres.get('min') || '', max: adres.get('max') || '' };
     const aktif = () => durum.renk.size + durum.baski.size + (durum.stok ? 1 : 0) + (durum.eko ? 1 : 0) + (durum.min || durum.max ? 1 : 0);
@@ -181,6 +184,7 @@
       d = await dizin();
       const tip = anahtar[0], no = +anahtar.slice(1);
       taban = anahtar === 'ara' ? ara(d, q) : d.liste.filter(p => tip === 't' ? d.alt[p.alt][1] === no : tip === 'a' ? p.alt === no : p.kol.includes(no));
+      if (anahtar === 'ara' && kolAd) { const k = d.kol.findIndex(x => x[0] === kolAd); kolBaslik = k >= 0 ? d.kol[k][1] : ''; if (k >= 0) taban = taban.filter(p => p.kol.includes(k)); }
     }
     function uygula() {
       const bs = [...durum.baski];
@@ -208,6 +212,7 @@
     function adresYaz() {
       const a = new URLSearchParams();
       if (q) a.set('q', q);
+      if (kolAd) a.set('kol', kolAd);
       if (durum.sirala) a.set('sirala', durum.sirala);
       if (durum.renk.size) a.set('renk', [...durum.renk].join(','));
       if (durum.baski.size) a.set('baski', [...durum.baski].join(','));
@@ -270,7 +275,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     }
     if (anahtar === 'ara') {
       const oz = $('[data-arama-ozet]');
-      if (q) yenile().then(() => { oz.textContent = `“${q}” için ${sayi(sonuc.length)} ürün bulundu.`; document.title = `${q} – Arama | İstanbul Promo`; }).then(geriYukle);
+      if (q) yenile().then(() => { oz.textContent = `“${q}” için${kolBaslik ? ` ${kolBaslik} içinde` : ''} ${sayi(sonuc.length)} ürün bulundu.`; document.title = `${q} – Arama | İstanbul Promo`; }).then(geriYukle);
     } else if (durum.sirala || aktif()) { sec.value = durum.sirala; yenile().then(geriYukle); }
     else { durumYaz(); if (statik && kalan() && 'IntersectionObserver' in window) statik.hidden = true; geriYukle(); }
   }
@@ -327,7 +332,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
   const donen = $('[data-donen]');
   if (donen && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
     const liste = JSON.parse(donen.dataset.donen);
-    const ifade = ([ust, alt]) => `<span class="donen-s">${esc(ust)}</span><span class="donen-s">${esc(alt)}</span>`;
+    const ifade = ([ust, alt]) => `<span class="donen-s">${esc(ust)}</span> <span class="donen-s">${esc(alt)}</span>`;
     donen.innerHTML = `<span class="gizli">${esc(liste[0].join(' '))}</span><span class="donen-g" aria-hidden="true"><span>${ifade(liste[0])}</span></span>`;
     const g = donen.lastElementChild;
     let sira = 0, adim = 0, gorunur = true;
@@ -344,13 +349,279 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     if ('IntersectionObserver' in window) new IntersectionObserver(x => { gorunur = x[0].isIntersecting; }).observe(donen);
   }
 
+  /* ---------- Ana sayfa ilk ekranı: büyük arama kutusunun örnek metni birkaç saniyede bir yumuşakça değişir
+     (kutu boşken ve odakta değilken; hareket azaltma açıksa ilk metin kalır) ---------- */
+  const ornekKutu = $('.hero-ara input[data-ornek]');
+  if (ornekKutu && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+    const ornekler = JSON.parse(ornekKutu.dataset.ornek);
+    let o = 0;
+    setInterval(() => {
+      if (document.hidden || ornekKutu.value || document.activeElement === ornekKutu) return;
+      ornekKutu.classList.add('ornek-cik');
+      setTimeout(() => { o = (o + 1) % ornekler.length; ornekKutu.placeholder = ornekler[o]; ornekKutu.classList.remove('ornek-cik'); }, 260);
+    }, 3200);
+  }
+
+  /* ---------- Ana sayfa ilk ekranı: büyük arama ekrandayken üst çubuktaki arama gizlenir; akan sıralar fareye tepki verir ---------- */
+  const buyukAra = $('.hero-ara'), ustCubuk = $('.ust');
+  if (buyukAra && ustCubuk && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([g]) => {
+      const gizle = g.isIntersecting;
+      if (!gizle && ustCubuk.contains(document.activeElement)) return;
+      ustCubuk.classList.toggle('ara-gizli', gizle);
+    }, { rootMargin: '-64px 0px 0px 0px' }).observe(buyukAra);
+  }
+  // Fare oynadıkça akan sıralar farklı derinlikte hafifçe kayar (--px/--py), cam paneldeki parlaklık imleci izler (--mx/--my).
+  const kahraman = $('.hero[data-akis]'), panel = $('.cam-panel');
+  if (kahraman && matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) {
+    let x = 0, y = 0, bekliyor = false;
+    addEventListener('pointermove', ev => {
+      x = ev.clientX; y = ev.clientY;
+      if (bekliyor) return;
+      bekliyor = true;
+      requestAnimationFrame(() => {
+        bekliyor = false;
+        const h = kahraman.getBoundingClientRect();
+        if (h.bottom < 0) return; // ilk ekran geride kaldıysa uğraşma
+        kahraman.style.setProperty('--px', (x / innerWidth - .5).toFixed(3));
+        kahraman.style.setProperty('--py', ((y - h.top) / h.height - .5).toFixed(3));
+        if (panel) { const p = panel.getBoundingClientRect(); panel.style.setProperty('--mx', (x - p.left).toFixed(0) + 'px'); panel.style.setProperty('--my', (y - p.top).toFixed(0) + 'px'); }
+      });
+    }, { passive: true });
+  }
+
+  /* ---------- Sekmeler (arama kartı: Promosyon / Matbaa / Tekstil / Dijital) ----------
+     Ok tuşlarıyla gezilir, Home/End uçlara gider. Adresteki #matbaa gibi bir iz o sekmeyi açar. */
+  $$('[role=tablist]').forEach(liste => {
+    const sekmeler = $$('[role=tab]', liste);
+    const sec = (t, odak) => {
+      sekmeler.forEach(x => {
+        const on = x === t, p = document.getElementById(x.getAttribute('aria-controls'));
+        x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (p) p.hidden = !on;
+      });
+      if (odak) t.focus();
+    };
+    sekmeler.forEach((t, i) => {
+      t.addEventListener('click', () => sec(t));
+      t.addEventListener('keydown', ev => {
+        const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: sekmeler.length - 1 }[ev.key];
+        if (n === undefined) return;
+        ev.preventDefault(); sec(sekmeler[(n + sekmeler.length) % sekmeler.length], true);
+      });
+    });
+    const iz = location.hash.slice(1), hedef = iz && sekmeler.find(t => t.id === 'sekme-' + iz);
+    if (hedef) sec(hedef);
+  });
+
+  /* ---------- Matbaa fiyat seçici ----------
+     Ürün → seçenekler (1–3 boyut: kâğıt, ebat, kapak…) → adet → toplam fiyat (+ KDV). Yalnız listedeki adet paketleri vardır.
+     Bir seçenek, öbür seçimlerle birlikte fiyatı olan bir birleşim yoksa kapalıdır; seçim değişince geçersiz kalan boyut en yakın geçerli birleşime kayar.
+     Ölçü, A4'e göre orantılı bir çizimle gösterilir. Matbaanın kodları veride de yoktur. */
+  const cmYaz = o => o.map(v => String(+(v / 10).toFixed(1)).replace('.', ',')).join(' × ') + ' cm';
+  $$('[data-matbaa]').forEach(kok => {
+    const ayar = $('.mb-ayar', kok), kutular = $$('.mb-urun', kok), bas = /^h[2-4]$/.test(kok.dataset.baslik) ? kok.dataset.baslik : 'h2';
+    const WA_SVG = ($('.dugme.wa svg') || {}).outerHTML || '';
+    let veri = null, yuk = null, U = null, sec = [], adet = 0;
+    const al = () => yuk || (yuk = fetch(kok.dataset.matbaa).then(r => r.json()).then(d => (veri = d)));
+    kok.addEventListener('pointerenter', al, { once: true }); kok.addEventListener('focusin', al, { once: true });
+    const uyar = (f, haric) => f[0].every((v, b) => b === haric || v === sec[b]);
+    const birim = () => (U.birim === 'cilt' ? 'cilt' : 'adet');
+
+    // Seçenek düğmesindeki küçük ölçü işareti: boyuttaki en büyük ölçüye göre orantılı dikdörtgen.
+    const mini = (o, en) => {
+      const k = 20 / Math.max(en[0], en[1]), w = Math.max(5, o[0] * k), h = Math.max(5, o[1] * k);
+      return `<svg class="mb-mini" viewBox="0 0 24 24" aria-hidden="true"><rect x="${(12 - w / 2).toFixed(1)}" y="${(22 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="1.2"/></svg>`;
+    };
+    // Sonuçtaki ölçü çizimi: iş (kırmızı) ve A4 (kesik çizgi), alt-sol köşeden hizalı.
+    const onizleme = (o, canta) => {
+      const W = 150, H = 120, A4 = [210, 297], ust = canta ? 34 : 14;
+      const k = Math.min((W - 20) / Math.max(o[0], A4[0]), (H - ust - 10) / Math.max(o[1], A4[1]));
+      const x0 = 10, y0 = H - 10, d = (ww, hh, sinif) => `<rect class="${sinif}" x="${x0}" y="${(y0 - hh * k).toFixed(1)}" width="${(ww * k).toFixed(1)}" height="${(hh * k).toFixed(1)}" rx="2"/>`;
+      let ip = '';
+      if (canta) { const w = o[0] * k, r = Math.max(4, w * .2), x = x0 + w / 2 - r, y = y0 - o[1] * k; ip = `<path class="mb-o-ip" d="M${x.toFixed(1)} ${y.toFixed(1)}v-${(r * .6).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(2 * r).toFixed(1)} 0v${(r * .6).toFixed(1)}"/>`; }
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${d(A4[0], A4[1], 'mb-o-a4')}<text class="mb-o-a4y" x="${(x0 + A4[0] * k - 4).toFixed(1)}" y="${(y0 - A4[1] * k + 11).toFixed(1)}" text-anchor="end">A4</text>${d(o[0], o[1], 'mb-o-is')}${ip}</svg>`;
+    };
+    const simge = () => ($(`.mb-urun[data-urun="${U.slug}"] svg`, kok) || {}).outerHTML || '';
+
+    function ciz() {
+      const tum = U.fiyat, b_ = birim();
+      const boyutlar = U.boyutlar.map((b, bi) => {
+        if (b.secenekler.length < 2) return '';
+        const olculu = b.secenekler.filter(o => o.olcu), en = olculu.length ? [Math.max(...olculu.map(o => o.olcu[0])), Math.max(...olculu.map(o => o.olcu[1]))] : null;
+        return `<fieldset class="mb-boyut"><legend>${esc(b.ad)}</legend><div class="mb-secenekler">${b.secenekler.map((o, oi) => {
+          const on = sec[bi] === oi, var_ = on || tum.some(f => f[0][bi] === oi && uyar(f, bi));
+          return `<button type="button" class="mb-sec" data-b="${bi}" data-o="${oi}" aria-pressed="${on}"${var_ ? '' : ' disabled'}>${o.olcu && en ? mini(o.olcu, en) : ''}<span><b>${esc(o.ad)}</b>${o.alt ? `<small>${esc(o.alt)}</small>` : ''}</span></button>`;
+        }).join('')}</div></fieldset>`;
+      }).join('');
+      const adetler = U.adetler.filter(a => tum.some(f => f[1] === a && uyar(f, -1)));
+      const f = tum.find(x => uyar(x, -1) && x[1] === adet);
+      const secilen = U.boyutlar.map((b, bi) => b.secenekler[sec[bi]]);
+      const olc = (secilen.find(o => o.olcu) || {}).olcu;
+      const rozet = [...new Set(secilen.flatMap(o => o.rozet || []))];
+      const tarif = secilen.map(o => o.ad + (o.alt ? ` (${o.alt})` : '')).join(', ');
+      const mesaj = `Merhaba, matbaa fiyat listenizden sipariş vermek istiyorum:\n${U.ad}: ${tarif}\n${sayi(adet)} ${b_}: ${sayi(f[2])} TL + KDV`;
+      ayar.innerHTML = `<div class="mb-ust">${simge()}<div><${bas} class="mb-ad">${esc(U.ad)}</${bas}><p>${esc(U.not)}</p></div></div>
+${boyutlar}
+<fieldset class="mb-boyut"><legend>Adet <small>· yalnız bu paketlerde üretilir</small></legend><div class="mb-secenekler">${adetler.map(a => `<button type="button" class="mb-sec mb-adet" data-adet="${a}" aria-pressed="${a === adet}">${sayi(a)} ${b_}</button>`).join('')}</div></fieldset>
+<div class="mb-sonuc">
+ ${olc ? `<figure class="mb-onizleme">${onizleme(olc, U.simge === 'canta')}<figcaption><b>${cmYaz(olc)}</b><span>kesik çizgi: A4 kâğıt</span></figcaption></figure>` : `<div class="mb-onizleme simge" aria-hidden="true">${simge()}</div>`}
+ <div class="mb-fiyat-kap">
+  <p class="mb-fiyat"><b>${sayi(f[2])} TL</b> <span>+ KDV</span></p>
+  <p class="mb-tane">${sayi(adet)} ${b_} toplamı, baskı dahil · tanesi ${para(f[2] / adet)} TL + KDV</p>
+  ${rozet.length ? `<ul class="mb-rozet">${rozet.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+  <p class="mb-teslim">Kargoyla teslim edilir.</p>
+  <a class="dugme wa" href="https://wa.me/${WA}?text=${encodeURIComponent(mesaj)}" rel="noopener">${WA_SVG}<span>WhatsApp'tan sipariş verin</span></a>
+ </div>
+</div>`;
+    }
+    // Değişen boyut sabit kalır; geçerli birleşim yoksa en az boyutu değiştiren birleşime geçilir. Adet, olmayan pakette kalırsa en yakın pakete kayar.
+    function duzelt(bi) {
+      if (!U.fiyat.some(f => uyar(f, -1))) {
+        const aday = U.fiyat.filter(f => f[0][bi] === sec[bi]);
+        aday.sort((x, y) => x[0].filter((v, b) => v !== sec[b]).length - y[0].filter((v, b) => v !== sec[b]).length);
+        if (aday[0]) sec = aday[0][0].slice();
+      }
+      const var_ = U.fiyat.filter(f => uyar(f, -1)).map(f => f[1]);
+      if (!var_.includes(adet)) adet = var_.reduce((a, b) => (Math.abs(Math.log(b / adet)) < Math.abs(Math.log(a / adet)) ? b : a), var_[0]);
+    }
+    async function urunSec(slug, kaydir) {
+      await al();
+      U = veri.urunler.find(x => x.slug === slug); if (!U) return;
+      sec = U.fiyat[0][0].slice(); adet = U.fiyat[0][1];
+      kutular.forEach(k => k.setAttribute('aria-pressed', k.dataset.urun === slug));
+      ayar.hidden = false; ciz();
+      if (kok.hasAttribute('data-adres-yaz')) history.replaceState(null, '', '#' + slug);
+      if (kaydir) { const r = ayar.getBoundingClientRect(); if (r.top > innerHeight * .6) ayar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+    }
+    kutular.forEach(k => k.addEventListener('click', () => urunSec(k.dataset.urun, true)));
+    ayar.addEventListener('click', ev => {
+      const b = ev.target.closest('.mb-sec'); if (!b || b.disabled || !U) return;
+      if (b.dataset.adet) adet = +b.dataset.adet;
+      else { sec[+b.dataset.b] = +b.dataset.o; duzelt(+b.dataset.b); }
+      const sec_ = b.dataset.adet ? `[data-adet="${b.dataset.adet}"]` : `[data-b="${b.dataset.b}"][data-o="${b.dataset.o}"]`;
+      ciz(); const yeni = $('.mb-sec' + sec_, ayar); if (yeni) yeni.focus({ preventScroll: true });
+    });
+    if (kok.hasAttribute('data-adres-yaz')) { const iz = location.hash.slice(1); if (kutular.some(k => k.dataset.urun === iz)) urunSec(iz, false); }
+  });
+
+  /* ---------- Deneme: cümleyle arama kartı ----------
+     "[kime] verilecek, kişi başı [ne kadarlık] [ne] arıyorum." Boşluğa dokununca seçenekler kartın içinde açılır.
+     Her seçenekte o anki seçimle kaç ürün kaldığı yazar; altta uyan ürünlerden önizleme ve sonuç düğmesi.
+     Sonuç adresi: ürün yazıldıysa arama (kol, min, max süzgeciyle); yoksa koleksiyon sayfası (min, max ile) ya da bütçe sayfası. */
+  const ck = $('[data-cumle]');
+  if (ck) {
+    const V = JSON.parse(ck.dataset.cumle), form = $('form', ck), secim = $('#cumle-secim', ck), giris = $('input[name=q]', form);
+    const onizEl = $('[data-onizleme]', ck), sayiEl = $('[data-sayi]', ck), gitEl = $('[data-git]', ck);
+    const dugme = alan => $(`.bosluk[data-alan="${alan}"]`, form);
+    const ilkYazi = { kime: 'Kime', butce: 'ne kadarlık' };
+    const S = { kime: null, butce: null, q: '' };
+    let d = null, acik = null, zam;
+    // Fiyat: yalnız bütçe seçiliyse bütçe koleksiyonunun kendisi (sayfadaki sayıyla aynı); başka seçim varsa min–max süzgeci (liste sayfasındakiyle aynı).
+    const butceUyar = (p, b, yalniz) => !b || (yalniz ? p.kol.includes(b.no) : (p.f > 0 && (!b.min || p.f >= b.min) && (!b.max || p.f <= b.max)));
+    const taban = q => q ? ara(d, q) : d.liste;
+    const say = (liste, k, b, q) => { const y = !k && !q; let n = 0; for (const p of liste) if ((!k || p.kol.includes(k.no)) && butceUyar(p, b, y)) n++; return n; };
+    function hedef() {
+      const { kime: k, butce: b, q } = S, a = new URLSearchParams();
+      if (q) { a.set('q', q); if (k) a.set('kol', d.kol[k.no][0]); }
+      if (b && (q || k)) { if (b.min) a.set('min', b.min); if (b.max) a.set('max', b.max); }
+      const ek = a.toString() ? '?' + a : '';
+      if (q) return `${TABAN}arama/${ek}`;
+      if (k) return TABAN + k.yol + ek;
+      return b ? TABAN + b.yol : '';
+    }
+    function yaziGuncelle() {
+      for (const alan of ['kime', 'butce']) {
+        const b = dugme(alan), o = S[alan];
+        $('.bosluk-yazi', b).textContent = o ? o.cumle : ilkYazi[alan];
+        b.classList.toggle('dolu', !!o);
+        b.setAttribute('aria-label', alan === 'kime' ? (o ? `Kime: ${o.ad}. Değiştirin` : 'Kime ya da hangi vesileyle, seçin') : (o ? `Kişi başı bütçe: ${o.ad}. Değiştirin` : 'Kişi başı bütçe, seçin'));
+      }
+      giris.style.width = Math.max(1.7, (giris.value || giris.placeholder).length * .53 + .35) + 'em';
+      giris.parentElement.classList.toggle('dolu', !!S.q);
+    }
+    function sonucCiz() {
+      if (!d) return;
+      const { kime: k, butce: b, q } = S, secili = k || b || q;
+      if (!secili) { onizEl.innerHTML = ''; sayiEl.textContent = 'Boşluklara dokunun; seçtikçe uyan ürünler burada belirir.'; gitEl.hidden = true; return; }
+      const y = !k && !q, l = taban(q).filter(p => (!k || p.kol.includes(k.no)) && butceUyar(p, b, y));
+      const resimli = l.filter(p => p.r).slice(0, 5);
+      onizEl.innerHTML = resimli.map(p => `<span><img src="${esc(p.r)}" alt="" width="56" height="56" loading="lazy" decoding="async"></span>`).join('');
+      sayiEl.innerHTML = l.length ? `<b>${sayi(l.length)}</b> ürün uyuyor` : 'Bu seçimle ürün çıkmadı; bütçeyi ya da ürünü değiştirin.';
+      gitEl.hidden = !l.length; gitEl.href = hedef(); gitEl.textContent = `${sayi(l.length)} ürünü görün`;
+    }
+    // Seçenek cümledeki hâliyle yazılır ("Öğretmenlere", "Kandilde", "100–250 TL'lik"); yanında o anki seçimle kalan ürün sayısı.
+    const secenek = (o, i, secili, n, tur) => `<button type="button" class="secenek" data-tur="${tur}" data-i="${i}" aria-pressed="${secili}" title="${esc(o.ad)}"${n || secili ? '' : ' disabled'}>${esc(o.cumle)} <span>${sayi(n)}</span></button>`;
+    function panelCiz() {
+      if (!acik) return;
+      const { kime: k, butce: b, q } = S;
+      if (!d) { secim.innerHTML = '<p class="secim-not">Yükleniyor…</p>'; return; }
+      const t = taban(q);
+      if (acik === 'kime') {
+        const grup = (bas, liste, tur) => `<div class="secim-grup"><h3>${bas}</h3><div class="secim-cipler">${liste.map((o, i) => secenek(o, i, o === k, say(t, o, b, q), tur)).join('')}</div></div>`;
+        secim.innerHTML = grup('Kime', V.kime, 'kime') + grup('Hangi vesileyle', V.vesile, 'vesile') + (k ? '<button type="button" class="secim-temizle" data-temizle="kime">Kime seçimini kaldırın</button>' : '');
+      } else if (acik === 'butce') {
+        secim.innerHTML = `<div class="secim-grup"><h3>Kişi başı bütçe <small>KDV hariç, baskısız birim fiyat</small></h3><div class="secim-cipler">${V.butce.map((o, i) => secenek(o, i, o === b, say(t, k, o, q), 'butce')).join('')}</div></div>` + (b ? '<button type="button" class="secim-temizle" data-temizle="butce">Bütçe fark etmez</button>' : '');
+      } else {
+        const nq = norm(giris.value);
+        let oner = V.urun;
+        if (nq.length >= 2) {
+          const adlar = [...new Set([...d.tur, ...d.alt.map(a => a[0])])].filter(ad => norm(ad).includes(nq));
+          oner = [...new Set([...V.urun.filter(ad => norm(ad).includes(nq)), ...adlar])].slice(0, 10);
+        }
+        secim.innerHTML = `<div class="secim-grup"><h3>Hangi ürün? <small>Yazın ya da seçin</small></h3><div class="secim-cipler">${oner.map((ad, i) => { const n = say(ara(d, ad), k, b, ad); return `<button type="button" class="secenek" data-tur="urun" data-ad="${esc(ad)}" aria-pressed="${norm(ad) === norm(S.q)}"${n ? '' : ' disabled'}>${esc(ad)} <span>${sayi(n)}</span></button>`; }).join('') || '<p class="secim-not">Bu yazıyla eşleşen ürün türü yok; yine de arayabilirsiniz.</p>'}</div></div>`;
+      }
+    }
+    async function yukle() { if (!d) { d = await dizin(); panelCiz(); sonucCiz(); } }
+    function ac(alan) {
+      acik = alan; secim.hidden = false;
+      for (const b of $$('button.bosluk', form)) b.setAttribute('aria-expanded', b.dataset.alan === alan);
+      panelCiz(); yukle();
+    }
+    function kapat(odak) {
+      if (!acik) return;
+      const onceki = acik; acik = null; secim.hidden = true; secim.innerHTML = '';
+      for (const b of $$('button.bosluk', form)) b.setAttribute('aria-expanded', 'false');
+      if (odak && onceki !== 'urun') dugme(onceki).focus();
+    }
+    function degisti() { yaziGuncelle(); sonucCiz(); }
+    form.addEventListener('click', ev => {
+      const bos = ev.target.closest('button.bosluk');
+      if (bos) { acik === bos.dataset.alan ? kapat() : ac(bos.dataset.alan); return; }
+      const sc = ev.target.closest('.secenek');
+      if (sc && !sc.disabled) {
+        const tur = sc.dataset.tur, i = +sc.dataset.i;
+        // Seçilen bir sonraki boşluğa geçer; seçili olana yeniden dokunmak seçimi kaldırır ve aynı panelde kalır.
+        if (tur === 'kime' || tur === 'vesile') { const o = (tur === 'kime' ? V.kime : V.vesile)[i]; S.kime = S.kime === o ? null : o; degisti(); if (S.kime) { ac('butce'); dugme('butce').focus(); } else panelCiz(); }
+        else if (tur === 'butce') { const o = V.butce[i]; S.butce = S.butce === o ? null : o; degisti(); if (S.butce) { kapat(); giris.focus(); } else panelCiz(); }
+        else { giris.value = S.q = sc.dataset.ad; degisti(); kapat(); gitEl.hidden || gitEl.focus(); }
+        return;
+      }
+      const tm = ev.target.closest('[data-temizle]');
+      if (tm) { S[tm.dataset.temizle] = null; degisti(); panelCiz(); }
+    });
+    giris.addEventListener('focus', () => ac('urun'));
+    giris.addEventListener('input', () => { yaziGuncelle(); clearTimeout(zam); zam = setTimeout(() => { S.q = giris.value.trim(); sonucCiz(); panelCiz(); }, 120); });
+    form.addEventListener('keydown', ev => { if (ev.key === 'Escape' && acik) { ev.preventDefault(); kapat(true); } });
+    // Dışarı tıklanınca kapanır. Yol tıklama anında alınır: seçenek düğmesi panel yeniden çizilince DOM'dan çıkmış olabilir.
+    document.addEventListener('click', ev => { if (acik && !ev.composedPath().includes(form)) kapat(); });
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      S.q = giris.value.trim(); await yukle();
+      const h = hedef(); if (h) location.href = h; else ac('kime');
+    });
+    ck.addEventListener('pointerenter', yukle, { once: true });
+    ck.addEventListener('focusin', yukle, { once: true });
+    yaziGuncelle();
+  }
+
   /* ---------- Ana sayfa: akan kategori şeridi ----------
-     Akış CSS ile yapılır; burada yalnız durdur/sürdür düğmesi var (kendiliğinden hareket eden içerik durdurulabilmeli). */
+     Akış CSS ile yapılır (fare bir sıranın üstündeyken o sıra durur); burada yalnız durdur/sürdür düğmesi var
+     (kendiliğinden hareket eden içerik durdurulabilmeli). */
   const akis = $('[data-akis]');
   if (akis) {
     const dur = $('.akis-dur', akis);
     dur.hidden = false;
-    dur.addEventListener('click', () => { const d = akis.classList.toggle('durdu'); dur.setAttribute('aria-pressed', d); });
+    dur.addEventListener('click', () => { const d = akis.classList.toggle('durdu'); dur.setAttribute('aria-pressed', d); akis.closest('.hero')?.classList.toggle('durdu', d); });
   }
 
   isaretle();
