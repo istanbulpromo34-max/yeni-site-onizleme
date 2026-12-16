@@ -46,7 +46,7 @@
     if (odak) t.focus();
   }
   document.addEventListener('keydown', ev => {
-    const t = ev.target.closest && ev.target.closest('[role=tab]'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('.menu-sekmeler [role=tab]'); if (!t) return; // ana sayfa kartının sekmeleri aşağıda kendi işleyicisiyle
     const hep = [...t.closest('[role=tablist]').querySelectorAll('[role=tab]')], i = hep.indexOf(t);
     const yeni = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: hep.length - 1 }[ev.key];
     if (yeni === undefined) return;
@@ -71,7 +71,7 @@
   }
   if (matchMedia('(hover:hover) and (min-width:900px)').matches) {
     let hz; // fare sekmenin üstünde kısa süre durunca o bölüm açılır
-    document.addEventListener('mouseover', ev => { const t = ev.target.closest('[role=tab]'); clearTimeout(hz); if (t && t.getAttribute('aria-selected') !== 'true') hz = setTimeout(() => sekme(t), 140); });
+    document.addEventListener('mouseover', ev => { const t = ev.target.closest('.menu-sekmeler [role=tab]'); clearTimeout(hz); if (t && t.getAttribute('aria-selected') !== 'true') hz = setTimeout(() => sekme(t), 140); });
   }
 
   document.addEventListener('click', ev => {
@@ -82,7 +82,7 @@
       else { const g = $('.kart-gorsel > img', k); L.ekle({ s, a: $('.kart-ad', k).textContent.trim(), k: k.dataset.k || '', r: g ? g.getAttribute('src') : '', f: +k.dataset.f || 0, renk: '', adet: '' }); bildir('Teklif listesine eklendi', true); }
       return;
     }
-    const st = ev.target.closest('[role=tab]');
+    const st = ev.target.closest('.menu-sekmeler [role=tab]');
     if (st) { sekme(st); return; }
     const ac = ev.target.closest('[data-ac]');
     if (ac) { const d = document.getElementById(ac.dataset.ac); if (d && !d.open) { d.showModal ? d.showModal() : d.setAttribute('open', ''); d.dispatchEvent(new Event('acildi')); } return; }
@@ -94,7 +94,8 @@
   /* ---------- Arama ve filtre dizini (ilk kullanımda yüklenir) ---------- */
   let dizinSoz;
   const dizin = () => dizinSoz || (dizinSoz = fetch(`${TABAN}veri/dizin.json?v=${SURUM}`).then(r => r.json()).then(d => {
-    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? (x[5][0] === '/' ? x[5] : d.onek + x[5]) : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
+    // x[0]: 'promosyon-' öneki atılmış adres; '/' ile başlıyorsa önek yoktur (hediyelik ürünleri)
+    d.liste = d.u.map((x, i) => ({ i, s: x[0][0] === '/' ? x[0].slice(1) : 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? (x[5][0] === '/' ? x[5] : d.onek + x[5]) : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
     return d;
   }));
   function ara(d, q) {
@@ -410,7 +411,8 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
       document.addEventListener('click', ev => { if (ust.matches && !ev.composedPath().includes(kart)) kapat(); });
     }
     sekmeler.forEach((t, i) => {
-      t.addEventListener('click', () => sec(t));
+      // Ana sayfa kartında açık sekmeye yeniden tıklamak onu kapatır (ilk sekmeye döner)
+      t.addEventListener('click', () => sec(kart && i > 0 && t.getAttribute('aria-selected') === 'true' ? sekmeler[0] : t));
       t.addEventListener('keydown', ev => {
         const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: sekmeler.length - 1 }[ev.key];
         if (n === undefined) return;

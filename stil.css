@@ -657,10 +657,16 @@ dialog.menu{height:90dvh}
 }
 
 /* ---------- Arama kartı sekmeleri (Promosyon / Matbaa / Tekstil / Dijital) ---------- */
-.sekmeler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:10px 0 14px;padding:4px;border-radius:18px;background:rgba(28,28,30,.06)}
-.sekme{min-height:44px;padding:0 6px;border:0;border-radius:14px;background:none;font:inherit;font-size:14px;font-weight:650;color:var(--i);cursor:pointer;line-height:1.15;transition:background-color .15s,color .15s,box-shadow .15s}
-.sekme[aria-selected=true]{background:#fff;color:var(--m);box-shadow:0 1px 2px rgba(20,20,22,.1),0 4px 12px -6px rgba(20,20,22,.2)}
-@media(hover:hover){.sekme[aria-selected=false]:hover{color:var(--m);background:rgba(255,255,255,.5)}}
+.sekmeler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.sekme{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 10px;border:1.5px solid rgba(28,28,30,.2);border-radius:14px;background:#fff;font:inherit;font-size:14.5px;font-weight:700;color:var(--m);cursor:pointer;line-height:1.15;
+  box-shadow:0 1px 2px rgba(20,20,22,.06);transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s}
+.sekme-ok{display:inline-grid;place-items:center;flex:none;color:var(--k)}
+.sekme-ok svg{width:15px;height:15px;transform:rotate(90deg);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sekme[aria-selected=true] .sekme-ok{color:#fff}
+.sekme[aria-selected=true] .sekme-ok svg{transform:rotate(-90deg)}
+.sekme:active{transform:translateY(1px)}
+.sekme[aria-selected=true]{background:var(--m);border-color:var(--m);color:#fff;box-shadow:0 2px 4px rgba(20,20,22,.18),0 8px 18px -8px rgba(20,20,22,.45)}
+@media(hover:hover){.sekme[aria-selected=false]:hover{border-color:var(--m);box-shadow:0 2px 8px -2px rgba(20,20,22,.18)}}
 .sekme:focus-visible{outline:2px solid var(--k);outline-offset:1px}
 @media(min-width:640px){.sekmeler{display:flex}.sekme{flex:1 1 auto;white-space:nowrap;font-size:14.5px}}
 .sekme-panel[hidden]{display:none}
@@ -678,6 +684,21 @@ dialog.menu{height:90dvh}
 @media(min-width:640px){.ku-sira{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .panel-dugme{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media(max-width:639px){.panel-dugme .dugme{flex:1 1 100%}}
+/* Resimli kategori karoları (hediyelik sekmesi ve Hediyelik Eşya sayfasının alt başlıkları) */
+.kk-izgara{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+@media(min-width:640px){.kk-izgara{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){.kk-izgara{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}}
+.kk{display:flex;flex-direction:column;gap:2px;height:100%;color:var(--m);text-decoration:none}
+.kk-gorsel{aspect-ratio:1;margin-bottom:6px;border-radius:16px;background:#fff;border:1px solid rgba(20,20,22,.08);overflow:hidden;display:grid;place-items:center;
+  box-shadow:0 1px 2px rgba(20,20,22,.05);transition:transform .2s,box-shadow .2s,border-color .2s}
+.kk-gorsel img{width:88%;height:88%;object-fit:contain;transition:transform .3s}
+.kk-ad{font-size:14px;font-weight:650;line-height:1.25;transition:color .18s}
+.kk-sayi{font-size:12.5px;color:var(--i)}
+.kk.secili .kk-gorsel{border-color:var(--m)}
+@media(hover:hover){.kk:hover .kk-gorsel{transform:translateY(-2px);box-shadow:var(--golge)}.kk:hover .kk-gorsel img{transform:scale(1.03)}.kk:hover .kk-ad{color:var(--k)}}
+.kk:focus-visible{outline:none}.kk:focus-visible .kk-gorsel{outline:2px solid var(--k);outline-offset:2px}
+.secici.resimli{margin:6px 0 26px;overflow:visible;margin-inline:0;padding:0}
+.secici.resimli .kk-izgara{width:auto;padding-inline:0;display:grid}
 
 /* ---------- Matbaa fiyat seçici ---------- */
 .mb-ilke{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 12px;font-size:13.5px;color:var(--i)}
@@ -777,8 +798,10 @@ dialog.menu{height:90dvh}
   .hero.hero-sekmeli .cam-panel{height:auto;min-height:calc(var(--kw) + 42.6px);container-type:inline-size;justify-content:flex-start;padding:14px 18px 16px;
     transition:width .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
   .hero.hero-sekmeli .cam-panel h1{font-size:clamp(18px,4.2cqi,30px)}
-  .hero.hero-sekmeli .sekmeler{margin-top:10px;padding:3px;border-radius:14px}
-  .hero.hero-sekmeli .sekme{min-height:34px;font-size:13.5px;border-radius:11px}
+  .hero.hero-sekmeli .sekmeler{margin-top:10px;gap:8px}
+  .hero.hero-sekmeli .sekme{min-height:38px;font-size:14px;border-radius:12px}
+  .hero.hero-sekmeli .kk-izgara{grid-template-columns:repeat(10,minmax(0,1fr));gap:12px 10px}
+  .hero.hero-sekmeli .kk-ad{font-size:13px}
   .hero.hero-sekmeli #panel-promosyon .cipler{display:none}
   .hero.hero-sekmeli .hero-ara{margin-top:10px}
   .hero.hero-sekmeli .hero-ara input{height:clamp(46px,8.5cqi,58px)}
