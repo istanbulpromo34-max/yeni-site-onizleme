@@ -94,7 +94,7 @@
   /* ---------- Arama ve filtre dizini (ilk kullanımda yüklenir) ---------- */
   let dizinSoz;
   const dizin = () => dizinSoz || (dizinSoz = fetch(`${TABAN}veri/dizin.json?v=${SURUM}`).then(r => r.json()).then(d => {
-    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? d.onek + x[5] : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
+    d.liste = d.u.map((x, i) => ({ i, s: 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? (x[5][0] === '/' ? x[5] : d.onek + x[5]) : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
     return d;
   }));
   function ara(d, q) {
@@ -399,8 +399,16 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
         const on = x === t, p = document.getElementById(x.getAttribute('aria-controls'));
         x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (p) p.hidden = !on;
       });
+      if (kart) kart.dataset.sekme = t.id.replace(/^sekme-/, '');
       if (odak) t.focus();
     };
+    // Ana sayfa kartı: masaüstünde öbür sekmeler duvarın üstüne açılır; Esc ya da kartın dışına tıklamak ilk sekmeye döndürür.
+    const kart = liste.closest('[data-sekme]'), ust = matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+    if (kart) {
+      const kapat = () => { if (kart.dataset.sekme !== sekmeler[0].id.replace(/^sekme-/, '')) sec(sekmeler[0]); };
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ust.matches && kart.contains(document.activeElement)) { kapat(); sekmeler[0].focus(); } });
+      document.addEventListener('click', ev => { if (ust.matches && !ev.composedPath().includes(kart)) kapat(); });
+    }
     sekmeler.forEach((t, i) => {
       t.addEventListener('click', () => sec(t));
       t.addEventListener('keydown', ev => {
@@ -503,116 +511,6 @@ ${boyutlar}
     });
     if (kok.hasAttribute('data-adres-yaz')) { const iz = location.hash.slice(1); if (kutular.some(k => k.dataset.urun === iz)) urunSec(iz, false); }
   });
-
-  /* ---------- Deneme: cümleyle arama kartı ----------
-     "[kime] verilecek, kişi başı [ne kadarlık] [ne] arıyorum." Boşluğa dokununca seçenekler kartın içinde açılır.
-     Her seçenekte o anki seçimle kaç ürün kaldığı yazar; altta uyan ürünlerden önizleme ve sonuç düğmesi.
-     Sonuç adresi: ürün yazıldıysa arama (kol, min, max süzgeciyle); yoksa koleksiyon sayfası (min, max ile) ya da bütçe sayfası. */
-  const ck = $('[data-cumle]');
-  if (ck) {
-    const V = JSON.parse(ck.dataset.cumle), form = $('form', ck), secim = $('#cumle-secim', ck), giris = $('input[name=q]', form);
-    const onizEl = $('[data-onizleme]', ck), sayiEl = $('[data-sayi]', ck), gitEl = $('[data-git]', ck);
-    const dugme = alan => $(`.bosluk[data-alan="${alan}"]`, form);
-    const ilkYazi = { kime: 'Kime', butce: 'ne kadarlık' };
-    const S = { kime: null, butce: null, q: '' };
-    let d = null, acik = null, zam;
-    // Fiyat: yalnız bütçe seçiliyse bütçe koleksiyonunun kendisi (sayfadaki sayıyla aynı); başka seçim varsa min–max süzgeci (liste sayfasındakiyle aynı).
-    const butceUyar = (p, b, yalniz) => !b || (yalniz ? p.kol.includes(b.no) : (p.f > 0 && (!b.min || p.f >= b.min) && (!b.max || p.f <= b.max)));
-    const taban = q => q ? ara(d, q) : d.liste;
-    const say = (liste, k, b, q) => { const y = !k && !q; let n = 0; for (const p of liste) if ((!k || p.kol.includes(k.no)) && butceUyar(p, b, y)) n++; return n; };
-    function hedef() {
-      const { kime: k, butce: b, q } = S, a = new URLSearchParams();
-      if (q) { a.set('q', q); if (k) a.set('kol', d.kol[k.no][0]); }
-      if (b && (q || k)) { if (b.min) a.set('min', b.min); if (b.max) a.set('max', b.max); }
-      const ek = a.toString() ? '?' + a : '';
-      if (q) return `${TABAN}arama/${ek}`;
-      if (k) return TABAN + k.yol + ek;
-      return b ? TABAN + b.yol : '';
-    }
-    function yaziGuncelle() {
-      for (const alan of ['kime', 'butce']) {
-        const b = dugme(alan), o = S[alan];
-        $('.bosluk-yazi', b).textContent = o ? o.cumle : ilkYazi[alan];
-        b.classList.toggle('dolu', !!o);
-        b.setAttribute('aria-label', alan === 'kime' ? (o ? `Kime: ${o.ad}. Değiştirin` : 'Kime ya da hangi vesileyle, seçin') : (o ? `Kişi başı bütçe: ${o.ad}. Değiştirin` : 'Kişi başı bütçe, seçin'));
-      }
-      giris.style.width = Math.max(1.7, (giris.value || giris.placeholder).length * .53 + .35) + 'em';
-      giris.parentElement.classList.toggle('dolu', !!S.q);
-    }
-    function sonucCiz() {
-      if (!d) return;
-      const { kime: k, butce: b, q } = S, secili = k || b || q;
-      if (!secili) { onizEl.innerHTML = ''; sayiEl.textContent = 'Boşluklara dokunun; seçtikçe uyan ürünler burada belirir.'; gitEl.hidden = true; return; }
-      const y = !k && !q, l = taban(q).filter(p => (!k || p.kol.includes(k.no)) && butceUyar(p, b, y));
-      const resimli = l.filter(p => p.r).slice(0, 5);
-      onizEl.innerHTML = resimli.map(p => `<span><img src="${esc(p.r)}" alt="" width="56" height="56" loading="lazy" decoding="async"></span>`).join('');
-      sayiEl.innerHTML = l.length ? `<b>${sayi(l.length)}</b> ürün uyuyor` : 'Bu seçimle ürün çıkmadı; bütçeyi ya da ürünü değiştirin.';
-      gitEl.hidden = !l.length; gitEl.href = hedef(); gitEl.textContent = `${sayi(l.length)} ürünü görün`;
-    }
-    // Seçenek cümledeki hâliyle yazılır ("Öğretmenlere", "Kandilde", "100–250 TL'lik"); yanında o anki seçimle kalan ürün sayısı.
-    const secenek = (o, i, secili, n, tur) => `<button type="button" class="secenek" data-tur="${tur}" data-i="${i}" aria-pressed="${secili}" title="${esc(o.ad)}"${n || secili ? '' : ' disabled'}>${esc(o.cumle)} <span>${sayi(n)}</span></button>`;
-    function panelCiz() {
-      if (!acik) return;
-      const { kime: k, butce: b, q } = S;
-      if (!d) { secim.innerHTML = '<p class="secim-not">Yükleniyor…</p>'; return; }
-      const t = taban(q);
-      if (acik === 'kime') {
-        const grup = (bas, liste, tur) => `<div class="secim-grup"><h3>${bas}</h3><div class="secim-cipler">${liste.map((o, i) => secenek(o, i, o === k, say(t, o, b, q), tur)).join('')}</div></div>`;
-        secim.innerHTML = grup('Kime', V.kime, 'kime') + grup('Hangi vesileyle', V.vesile, 'vesile') + (k ? '<button type="button" class="secim-temizle" data-temizle="kime">Kime seçimini kaldırın</button>' : '');
-      } else if (acik === 'butce') {
-        secim.innerHTML = `<div class="secim-grup"><h3>Kişi başı bütçe <small>KDV hariç, baskısız birim fiyat</small></h3><div class="secim-cipler">${V.butce.map((o, i) => secenek(o, i, o === b, say(t, k, o, q), 'butce')).join('')}</div></div>` + (b ? '<button type="button" class="secim-temizle" data-temizle="butce">Bütçe fark etmez</button>' : '');
-      } else {
-        const nq = norm(giris.value);
-        let oner = V.urun;
-        if (nq.length >= 2) {
-          const adlar = [...new Set([...d.tur, ...d.alt.map(a => a[0])])].filter(ad => norm(ad).includes(nq));
-          oner = [...new Set([...V.urun.filter(ad => norm(ad).includes(nq)), ...adlar])].slice(0, 10);
-        }
-        secim.innerHTML = `<div class="secim-grup"><h3>Hangi ürün? <small>Yazın ya da seçin</small></h3><div class="secim-cipler">${oner.map((ad, i) => { const n = say(ara(d, ad), k, b, ad); return `<button type="button" class="secenek" data-tur="urun" data-ad="${esc(ad)}" aria-pressed="${norm(ad) === norm(S.q)}"${n ? '' : ' disabled'}>${esc(ad)} <span>${sayi(n)}</span></button>`; }).join('') || '<p class="secim-not">Bu yazıyla eşleşen ürün türü yok; yine de arayabilirsiniz.</p>'}</div></div>`;
-      }
-    }
-    async function yukle() { if (!d) { d = await dizin(); panelCiz(); sonucCiz(); } }
-    function ac(alan) {
-      acik = alan; secim.hidden = false;
-      for (const b of $$('button.bosluk', form)) b.setAttribute('aria-expanded', b.dataset.alan === alan);
-      panelCiz(); yukle();
-    }
-    function kapat(odak) {
-      if (!acik) return;
-      const onceki = acik; acik = null; secim.hidden = true; secim.innerHTML = '';
-      for (const b of $$('button.bosluk', form)) b.setAttribute('aria-expanded', 'false');
-      if (odak && onceki !== 'urun') dugme(onceki).focus();
-    }
-    function degisti() { yaziGuncelle(); sonucCiz(); }
-    form.addEventListener('click', ev => {
-      const bos = ev.target.closest('button.bosluk');
-      if (bos) { acik === bos.dataset.alan ? kapat() : ac(bos.dataset.alan); return; }
-      const sc = ev.target.closest('.secenek');
-      if (sc && !sc.disabled) {
-        const tur = sc.dataset.tur, i = +sc.dataset.i;
-        // Seçilen bir sonraki boşluğa geçer; seçili olana yeniden dokunmak seçimi kaldırır ve aynı panelde kalır.
-        if (tur === 'kime' || tur === 'vesile') { const o = (tur === 'kime' ? V.kime : V.vesile)[i]; S.kime = S.kime === o ? null : o; degisti(); if (S.kime) { ac('butce'); dugme('butce').focus(); } else panelCiz(); }
-        else if (tur === 'butce') { const o = V.butce[i]; S.butce = S.butce === o ? null : o; degisti(); if (S.butce) { kapat(); giris.focus(); } else panelCiz(); }
-        else { giris.value = S.q = sc.dataset.ad; degisti(); kapat(); gitEl.hidden || gitEl.focus(); }
-        return;
-      }
-      const tm = ev.target.closest('[data-temizle]');
-      if (tm) { S[tm.dataset.temizle] = null; degisti(); panelCiz(); }
-    });
-    giris.addEventListener('focus', () => ac('urun'));
-    giris.addEventListener('input', () => { yaziGuncelle(); clearTimeout(zam); zam = setTimeout(() => { S.q = giris.value.trim(); sonucCiz(); panelCiz(); }, 120); });
-    form.addEventListener('keydown', ev => { if (ev.key === 'Escape' && acik) { ev.preventDefault(); kapat(true); } });
-    // Dışarı tıklanınca kapanır. Yol tıklama anında alınır: seçenek düğmesi panel yeniden çizilince DOM'dan çıkmış olabilir.
-    document.addEventListener('click', ev => { if (acik && !ev.composedPath().includes(form)) kapat(); });
-    form.addEventListener('submit', async ev => {
-      ev.preventDefault();
-      S.q = giris.value.trim(); await yukle();
-      const h = hedef(); if (h) location.href = h; else ac('kime');
-    });
-    ck.addEventListener('pointerenter', yukle, { once: true });
-    ck.addEventListener('focusin', yukle, { once: true });
-    yaziGuncelle();
-  }
 
   /* ---------- Ana sayfa: akan kategori şeridi ----------
      Akış CSS ile yapılır (fare bir sıranın üstündeyken o sıra durur); burada yalnız durdur/sürdür düğmesi var
