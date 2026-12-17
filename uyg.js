@@ -297,6 +297,112 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     if (kayit) { if (f.renk && kayit.renk) f.renk.value = kayit.renk; if (kayit.adet) f.adet.value = kayit.adet; waGuncelle(); }
     const ana = $('#ana-gorsel');
     $$('.kucukler button').forEach(b => b.addEventListener('click', () => { ana.src = b.dataset.gorsel; $$('.kucukler button').forEach(x => x.setAttribute('aria-current', x === b)); }));
+
+    /* Büyüteç: ana fotoğrafa tıklanınca tam ekran açılır (sablon.mjs #buyutec). Yakınlaştırma: + / − düğmesi, fotoğrafa
+       tıklama/dokunma, iki parmak, fare tekerleği ve + / − / 0 tuşları; yakındayken sürükleyerek gezilir. Birden çok
+       fotoğrafta oklar, ← → tuşları ve (yakın değilken) parmakla kaydırma. Kapanınca sayfadaki fotoğraf aynı kareye geçer. */
+    const bd = $('#buyutec');
+    if (bd && ana) {
+      const sahne = $('.buyutec-sahne', bd), im = $('img', sahne), sayac = $('.buyutec-sayac', bd);
+      const liste = () => { const k = $$('.kucukler button').map(b => b.dataset.gorsel); return k.length ? k : [ana.getAttribute('src')]; };
+      let sira = 0, s = 1, tx = 0, ty = 0;
+      // Fotoğrafın ekranda görünen ölçüsü (object-fit: contain) ve en çok yakınlık: kaynağın iki katı kadar, 2,5–4 arası
+      const kat = () => im.naturalWidth ? Math.min(im.offsetWidth / im.naturalWidth, im.offsetHeight / im.naturalHeight) : 1;
+      const enCok = () => Math.min(4, Math.max(2.5, im.naturalWidth ? 2 / kat() : 4));
+      const uygula = () => {
+        const r = sahne.getBoundingClientRect(), k = kat();
+        const gw = (im.naturalWidth ? im.naturalWidth * k : im.offsetWidth) * s, gh = (im.naturalHeight ? im.naturalHeight * k : im.offsetHeight) * s;
+        const mx = Math.max(0, (gw - r.width) / 2), my = Math.max(0, (gh - r.height) / 2);
+        tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+        im.style.transform = s === 1 ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
+        bd.classList.toggle('yakin', s > 1);
+        $('[data-yakin="-1"]', bd).disabled = s <= 1;
+        $('[data-yakin="1"]', bd).disabled = s >= enCok() - 0.01;
+      };
+      // (px, py): sahnenin ortasına göre ekrandaki nokta; ölçek değişirken o noktadaki ayrıntı yerinde kalır
+      const olcekle = (yeni, px = 0, py = 0) => {
+        yeni = Math.min(enCok(), Math.max(1, yeni)); if (yeni < 1.02) yeni = 1;
+        tx = px - (px - tx) * yeni / s; ty = py - (py - ty) * yeni / s; s = yeni;
+        if (s === 1) tx = ty = 0;
+        uygula();
+      };
+      const merkezGore = (x, y) => { const r = sahne.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
+      const goster = i => {
+        const l = liste(); sira = (i + l.length) % l.length; s = 1; tx = ty = 0;
+        if (im.getAttribute('src') !== l[sira]) im.src = l[sira];
+        uygula(); if (sayac) sayac.textContent = `${sira + 1} / ${l.length}`;
+      };
+      bd.addEventListener('acildi', () => { const i = liste().indexOf(ana.getAttribute('src')); goster(i < 0 ? 0 : i); });
+      bd.addEventListener('close', () => {
+        const l = liste(); if (ana.getAttribute('src') !== l[sira]) ana.src = l[sira];
+        $$('.kucukler button').forEach((x, i) => x.setAttribute('aria-current', i === sira));
+      });
+      im.addEventListener('load', uygula);
+      addEventListener('resize', () => { if (bd.open) uygula(); });
+      // Parmak/fare hareketi: tek parmakla (yakındayken) sürükleme, iki parmakla yakınlaştırma; hareketten sonra gelen tıklama sayılmaz
+      const dokunus = new Map(); let bas = null, coklu = false, oynadi = false;
+      const basla = () => {
+        const n = [...dokunus.values()]; bas = { s, tx, ty, x: n[0].x, y: n[0].y };
+        if (n.length > 1) { coklu = true; bas.d = Math.hypot(n[0].x - n[1].x, n[0].y - n[1].y) || 1; [bas.mx, bas.my] = merkezGore((n[0].x + n[1].x) / 2, (n[0].y + n[1].y) / 2); }
+      };
+      sahne.addEventListener('pointerdown', ev => {
+        if (ev.button > 0) return;
+        if (!dokunus.size) { coklu = false; oynadi = false; }
+        dokunus.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); basla();
+      });
+      bd.addEventListener('pointermove', ev => {
+        if (!bas || !dokunus.has(ev.pointerId)) return;
+        dokunus.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        const n = [...dokunus.values()];
+        if (n.length > 1 && bas.d) {
+          const d = Math.hypot(n[0].x - n[1].x, n[0].y - n[1].y), [mx, my] = merkezGore((n[0].x + n[1].x) / 2, (n[0].y + n[1].y) / 2);
+          const yeni = Math.min(enCok(), Math.max(1, bas.s * d / bas.d));
+          tx = mx - (bas.mx - bas.tx) * yeni / bas.s; ty = my - (bas.my - bas.ty) * yeni / bas.s; s = yeni;
+          oynadi = true; sahne.classList.add('surukle'); uygula();
+        } else if (n.length === 1) {
+          const dx = n[0].x - bas.x, dy = n[0].y - bas.y;
+          if (Math.hypot(dx, dy) > 8) oynadi = true;
+          if (s > 1 && oynadi) { tx = bas.tx + dx; ty = bas.ty + dy; sahne.classList.add('surukle'); uygula(); }
+        }
+      });
+      const birak = ev => {
+        if (!dokunus.has(ev.pointerId)) return;
+        const p = dokunus.get(ev.pointerId); dokunus.delete(ev.pointerId);
+        if (dokunus.size) { basla(); return; } // iki parmaktan biri kalktı: kalanla sürükleme sürer
+        sahne.classList.remove('surukle');
+        const b = bas; bas = null;
+        if (s !== 1 && s < 1.02) olcekle(1);
+        // Yakın değilken yana kaydırma: sonraki / önceki fotoğraf
+        if (!b || coklu || s !== 1 || ev.type === 'pointercancel' || liste().length < 2) return;
+        const dx = p.x - b.x, dy = p.y - b.y;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goster(sira + (dx < 0 ? 1 : -1));
+      };
+      bd.addEventListener('pointerup', birak);
+      bd.addEventListener('pointercancel', birak);
+      sahne.addEventListener('click', ev => {
+        if (oynadi || coklu) { oynadi = coklu = false; return; }
+        if (s > 1) olcekle(1);
+        else if (ev.target === im) { const [px, py] = merkezGore(ev.clientX, ev.clientY); olcekle(2.5, px, py); }
+        else bd.close(); // fotoğrafın dışındaki boşluğa tıklamak kapatır
+      });
+      sahne.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const [px, py] = merkezGore(ev.clientX, ev.clientY);
+        olcekle(s * Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.002)), px, py);
+      }, { passive: false });
+      bd.addEventListener('click', ev => {
+        const y = ev.target.closest('[data-yakin]'), g = ev.target.closest('[data-git]');
+        if (y) olcekle(+y.dataset.yakin > 0 ? s * 1.6 : s / 1.6);
+        else if (g) goster(sira + +g.dataset.git);
+      });
+      bd.addEventListener('keydown', ev => {
+        const k = ev.key;
+        if ((k === 'ArrowRight' || k === 'ArrowLeft') && liste().length > 1) { ev.preventDefault(); goster(sira + (k === 'ArrowRight' ? 1 : -1)); }
+        else if (k === '+' || k === '=') olcekle(s * 1.6);
+        else if (k === '-') olcekle(s / 1.6);
+        else if (k === '0') olcekle(1);
+      });
+    }
   }
 
   /* ---------- Teklif listesi sayfası ---------- */
@@ -391,7 +497,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     }, { passive: true });
   }
 
-  /* ---------- Sekmeler (arama kartı: Promosyon / Matbaa / Tekstil / Dijital) ----------
+  /* ---------- Sekmeler (arama kartı: Promosyon / Hediyelik / Matbaa / İş elbiseleri ve tekstil) ----------
      Ok tuşlarıyla gezilir, Home/End uçlara gider. Adresteki #matbaa gibi bir iz o sekmeyi açar. */
   $$('[role=tablist]').forEach(liste => {
     const sekmeler = $$('[role=tab]', liste);
@@ -423,20 +529,22 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     if (hedef) sec(hedef);
   });
 
-  /* ---------- Matbaa fiyat seçici ----------
-     Ürün → seçenekler (1–3 boyut: kâğıt, ebat, kapak…) → adet → toplam fiyat (+ KDV). Yalnız listedeki adet paketleri vardır.
-     Bir seçenek, öbür seçimlerle birlikte fiyatı olan bir birleşim yoksa kapalıdır; seçim değişince geçersiz kalan boyut en yakın geçerli birleşime kayar.
-     Ölçü, A4'e göre orantılı bir çizimle gösterilir. Matbaanın kodları veride de yoktur. */
-  const cmYaz = o => o.map(v => String(+(v / 10).toFixed(1)).replace('.', ',')).join(' × ') + ' cm';
-  $$('[data-matbaa]').forEach(kok => {
-    const ayar = $('.mb-ayar', kok), kutular = $$('.mb-urun', kok), bas = /^h[2-4]$/.test(kok.dataset.baslik) ? kok.dataset.baslik : 'h2';
+  /* ---------- Matbaa ürün sayfası (/matbaa/<ad>/): seçenek → adet → toplam fiyat ----------
+     Veri sayfanın içindedir (script.mb-veri); matbaanın kodları veride de yoktur. Yalnız listedeki adet paketleri vardır.
+     Her seçenek tıklanabilir (yalnız hiçbir fiyatı olmayan kapalıdır): seçim öbür seçimlere uymazsa onlar en yakın geçerli birleşime kayar ve değişen adımda
+     kısa bir not çıkar. (Eski seçicide uymayan seçenek kapalıydı; bloknotta küp notan kapaklı/spiralli bloknota hiç geçilemiyordu.)
+     Seçim simgeli kutularla anlatılır (kullanıcı: "infografik çok önemli, her şey belirgin"): ölçü A4'e göre çizimle, kâğıt kalınlığı bilinen kâğıtlarla
+     karşılaştırmalı, baskı yüzleri ön/arka kartla, öbür özellikler simgeli etiketlerle; adet satırlarındaki çubuk bir tanenin fiyatını gösterir. */
+  const mbKok = $('[data-matbaa-urun]');
+  if (mbKok) {
+    const U = JSON.parse($('script.mb-veri', mbKok).textContent);
+    const adimEl = $('.mb-adimlar', mbKok), canliEl = $('.mbs-canli', mbKok), eylem = $('.mbs-eylem');
     const WA_SVG = ($('.dugme.wa svg') || {}).outerHTML || '';
-    let veri = null, yuk = null, U = null, sec = [], adet = 0;
-    const al = () => yuk || (yuk = fetch(kok.dataset.matbaa).then(r => r.json()).then(d => (veri = d)));
-    kok.addEventListener('pointerenter', al, { once: true }); kok.addEventListener('focusin', al, { once: true });
+    const b_ = U.birim, taneAd = b_ === 'cilt' ? 'cildi' : 'tanesi';
+    const cmYaz = o => o.map(v => String(+(v / 10).toFixed(1)).replace('.', ',')).join(' × ') + ' cm';
+    let sec = U.fiyat[0][0].slice(), adet = U.fiyat[0][1], degisen = new Set();
+    const DEGISTI = '<p class="mb-degisti" role="status">Seçiminize uyacak şekilde değişti.</p>';
     const uyar = (f, haric) => f[0].every((v, b) => b === haric || v === sec[b]);
-    const birim = () => (U.birim === 'cilt' ? 'cilt' : 'adet');
-
     // Seçenek düğmesindeki küçük ölçü işareti: boyuttaki en büyük ölçüye göre orantılı dikdörtgen.
     const mini = (o, en) => {
       const k = 20 / Math.max(en[0], en[1]), w = Math.max(5, o[0] * k), h = Math.max(5, o[1] * k);
@@ -451,68 +559,97 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
       if (canta) { const w = o[0] * k, r = Math.max(4, w * .2), x = x0 + w / 2 - r, y = y0 - o[1] * k; ip = `<path class="mb-o-ip" d="M${x.toFixed(1)} ${y.toFixed(1)}v-${(r * .6).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(2 * r).toFixed(1)} 0v${(r * .6).toFixed(1)}"/>`; }
       return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${d(A4[0], A4[1], 'mb-o-a4')}<text class="mb-o-a4y" x="${(x0 + A4[0] * k - 4).toFixed(1)}" y="${(y0 - A4[1] * k + 11).toFixed(1)}" text-anchor="end">A4</text>${d(o[0], o[1], 'mb-o-is')}${ip}</svg>`;
     };
-    const simge = () => ($(`.mb-urun[data-urun="${U.slug}"] svg`, kok) || {}).outerHTML || '';
+    // Terimlerin simgesi ve adı sayfadaki "Bu üründe geçen terimler" listesinden alınır (tek kaynak)
+    const terim = k => $(`.mbs-terim [data-terim="${k}"]`);
+    const tSvg = k => { const s = terim(k) && $('svg', terim(k)); return s ? s.outerHTML : ''; };
+    const tAd = k => { const s = terim(k) && $('b', terim(k)); return s ? s.textContent : ''; };
+    const SIRA = $$('.mbs-terim [data-terim]').map(li => li.dataset.terim);
+    const CETVEL = ikon('<path d="M3 16.5 16.5 3 21 7.5 7.5 21z"/><path d="M7.5 12l2 2M10.5 9l2 2M13.5 6l2 2"/>');
+    const KARGO = ikon('<path d="M2.5 6h11.5v10H2.5zM14 9h4l3 3.2V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>');
+    // Kâğıt kalınlığı: seçilen kâğıt, bilinen iki kâğıtla yan yana (çubuk boyu gramajla orantılı)
+    const REF = [[80, 'Fotokopi kâğıdı'], [350, 'Mat kartvizit'], [700, 'Kalın kartvizit']];
+    const kalinlik = gr => {
+      const alt = REF.filter(r => r[0] < gr), ust = REF.filter(r => r[0] > gr);
+      const ref = !ust.length ? alt.slice(-2) : !alt.length ? ust.slice(0, 2) : [alt[alt.length - 1], ust[0]];
+      const satir = [...ref.map(([g, ad]) => ({ g, ad })), { g: gr, ad: 'Seçtiğiniz kâğıt', sen: true }].sort((a, b) => a.g - b.g);
+      const enCok = Math.max(...satir.map(s => s.g));
+      return `<div class="mb-kutu"><p class="mb-kutu-bas">${tSvg('gr')}Kâğıt kalınlığı</p><ul class="mb-kalin">${satir.map(s => `<li${s.sen ? ' class="sen"' : ''}><span>${s.ad}</span><b>${s.g} gr</b><i style="width:${Math.max(5, s.g / enCok * 100).toFixed(1)}%"></i></li>`).join('')}</ul></div>`;
+    };
+    // Baskı yüzleri: ön ve arka kart; renkli (üç renk), siyah/baskılı (çizgiler), boş (kesik çerçeve)
+    const yuzKart = d => `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true" class="mb-yuz ${d === 'renkli' ? 'r' : d === 'boş' ? 'b' : 's'}"><rect x="2" y="2" width="60" height="40" rx="5"/>${d === 'renkli' ? '<circle cx="25" cy="18" r="9" fill="#00a0e3"/><circle cx="39" cy="18" r="9" fill="#e5007e"/><circle cx="32" cy="29" r="9" fill="#ffd400"/>' : d === 'boş' ? '' : '<path d="M14 15h36M14 22h28M14 29h20"/>'}</svg>`;
+    const yuzler = t => {
+      const renk = t.includes('renkli') ? 'renkli' : 'baskılı';
+      const k = ['cift', 'onarka', 'tek'].find(x => t.includes(x)); if (!k) return '';
+      const [on, arka] = k === 'cift' ? [renk, renk] : k === 'onarka' ? ['renkli', 'siyah'] : [renk, 'boş'];
+      return `<div class="mb-kutu"><p class="mb-kutu-bas">${tSvg(k)}Baskı yüzü</p><div class="mb-yuzler"><figure>${yuzKart(on)}<figcaption><b>Ön yüz</b>${on}</figcaption></figure><figure>${yuzKart(arka)}<figcaption><b>Arka yüz</b>${arka}</figcaption></figure></div></div>`;
+    };
 
     function ciz() {
-      const tum = U.fiyat, b_ = birim();
+      const tum = U.fiyat;
+      let no = 0;
       const boyutlar = U.boyutlar.map((b, bi) => {
         if (b.secenekler.length < 2) return '';
         const olculu = b.secenekler.filter(o => o.olcu), en = olculu.length ? [Math.max(...olculu.map(o => o.olcu[0])), Math.max(...olculu.map(o => o.olcu[1]))] : null;
-        return `<fieldset class="mb-boyut"><legend>${esc(b.ad)}</legend><div class="mb-secenekler">${b.secenekler.map((o, oi) => {
-          const on = sec[bi] === oi, var_ = on || tum.some(f => f[0][bi] === oi && uyar(f, bi));
+        return `<fieldset class="mb-boyut"><legend><span class="mb-no">${++no}</span>${esc(b.ad)}</legend>${degisen.has(bi) ? DEGISTI : ''}<div class="mb-secenekler">${b.secenekler.map((o, oi) => {
+          const on = sec[bi] === oi, var_ = on || tum.some(f => f[0][bi] === oi);
           return `<button type="button" class="mb-sec" data-b="${bi}" data-o="${oi}" aria-pressed="${on}"${var_ ? '' : ' disabled'}>${o.olcu && en ? mini(o.olcu, en) : ''}<span><b>${esc(o.ad)}</b>${o.alt ? `<small>${esc(o.alt)}</small>` : ''}</span></button>`;
         }).join('')}</div></fieldset>`;
       }).join('');
-      const adetler = U.adetler.filter(a => tum.some(f => f[1] === a && uyar(f, -1)));
-      const f = tum.find(x => uyar(x, -1) && x[1] === adet);
+      const satirlar = U.adetler.map(a => tum.find(f => f[1] === a && uyar(f, -1))).filter(Boolean);
+      const f = satirlar.find(x => x[1] === adet) || satirlar[0];
+      const enTane = Math.max(...satirlar.map(x => x[2] / x[1]));
+      const adetHtml = satirlar.length > 1
+        ? `<div class="mb-adetler">${satirlar.map(x => `<button type="button" class="mb-adet" data-adet="${x[1]}" aria-pressed="${x[1] === adet}"><span class="mb-adet-ad">${sayi(x[1])} ${b_}</span><span class="mb-adet-cubuk" aria-hidden="true"><i style="width:${Math.max(6, x[2] / x[1] / enTane * 100).toFixed(1)}%"></i></span><span class="mb-adet-tane">${taneAd} ${para(x[2] / x[1])} TL</span><b class="mb-adet-top">${sayi(x[2])} TL</b></button>`).join('')}</div><p class="mb-ipucu">Çubuk bir ${b_ === 'cilt' ? 'cildin' : 'tanenin'} fiyatını gösterir; çubuk kısaldıkça ${taneAd} ucuzlar. Fiyatlar toplam, + KDV.</p>`
+        : `<p class="mb-tek-paket"><b>${sayi(adet)} ${b_}</b> tek paket hâlinde üretilir: <b>${sayi(f[2])} TL</b> + KDV</p>`;
+      adimEl.innerHTML = `${boyutlar}<fieldset class="mb-boyut"><legend><span class="mb-no">${++no}</span>${b_ === 'cilt' ? 'Cilt sayısı' : 'Adet'} <small>· yalnız bu paketlerde üretilir</small></legend>${degisen.has('adet') ? DEGISTI : ''}${adetHtml}</fieldset>`;
+      degisen = new Set();
+
       const secilen = U.boyutlar.map((b, bi) => b.secenekler[sec[bi]]);
       const olc = (secilen.find(o => o.olcu) || {}).olcu;
-      const rozet = [...new Set(secilen.flatMap(o => o.rozet || []))];
+      const t = [...new Set([...U.t, ...secilen.flatMap(o => o.t)])];
+      const gr = (secilen.find(o => o.gr) || {}).gr || U.gr;
+      let kutular = [
+        olc ? `<div class="mb-kutu"><p class="mb-kutu-bas">${CETVEL}Ölçü</p><figure class="mb-onizleme">${onizleme(olc, U.canta)}<figcaption><b>${cmYaz(olc)}</b><span>kesik çizgi: A4 kâğıt</span></figcaption></figure></div>` : '',
+        gr ? kalinlik(gr) : '',
+        yuzler(t),
+      ].filter(Boolean);
+      // Tek sayıda kutu kalırsa sonuncusu satırı tam kaplar (boş göz kalmasın)
+      if (kutular.length % 2) kutular[kutular.length - 1] = kutular[kutular.length - 1].replace('<div class="mb-kutu">', '<div class="mb-kutu genis">');
+      const ozellik = SIRA.filter(k => t.includes(k) && !['gr', 'tek', 'cift', 'onarka'].includes(k));
       const tarif = secilen.map(o => o.ad + (o.alt ? ` (${o.alt})` : '')).join(', ');
-      const mesaj = `Merhaba, matbaa fiyat listenizden sipariş vermek istiyorum:\n${U.ad}: ${tarif}\n${sayi(adet)} ${b_}: ${sayi(f[2])} TL + KDV`;
-      ayar.innerHTML = `<div class="mb-ust">${simge()}<div><${bas} class="mb-ad">${esc(U.ad)}</${bas}><p>${esc(U.not)}</p></div></div>
-${boyutlar}
-<fieldset class="mb-boyut"><legend>Adet <small>· yalnız bu paketlerde üretilir</small></legend><div class="mb-secenekler">${adetler.map(a => `<button type="button" class="mb-sec mb-adet" data-adet="${a}" aria-pressed="${a === adet}">${sayi(a)} ${b_}</button>`).join('')}</div></fieldset>
-<div class="mb-sonuc">
- ${olc ? `<figure class="mb-onizleme">${onizleme(olc, U.simge === 'canta')}<figcaption><b>${cmYaz(olc)}</b><span>kesik çizgi: A4 kâğıt</span></figcaption></figure>` : `<div class="mb-onizleme simge" aria-hidden="true">${simge()}</div>`}
- <div class="mb-fiyat-kap">
-  <p class="mb-fiyat"><b>${sayi(f[2])} TL</b> <span>+ KDV</span></p>
-  <p class="mb-tane">${sayi(adet)} ${b_} toplamı, baskı dahil · tanesi ${para(f[2] / adet)} TL + KDV</p>
-  ${rozet.length ? `<ul class="mb-rozet">${rozet.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-  <p class="mb-teslim">Kargoyla teslim edilir.</p>
-  <a class="dugme wa" href="https://wa.me/${WA}?text=${encodeURIComponent(mesaj)}" rel="noopener">${WA_SVG}<span>WhatsApp'tan sipariş verin</span></a>
- </div>
-</div>`;
+      const mesaj = `Merhaba, matbaa sayfanızdan sipariş vermek istiyorum:\n${U.ad}: ${tarif}\n${sayi(adet)} ${b_}: ${sayi(f[2])} TL + KDV`;
+      const waHref = `https://wa.me/${WA}?text=${encodeURIComponent(mesaj)}`;
+      canliEl.innerHTML = `<h2 class="mb-canli-bas">Seçiminiz</h2>
+<ul class="mb-secim">${U.boyutlar.map((b, bi) => `<li><span>${esc(b.ad)}</span><b>${esc(secilen[bi].ad)}</b></li>`).join('')}<li><span>${b_ === 'cilt' ? 'Cilt sayısı' : 'Adet'}</span><b>${sayi(adet)} ${b_}</b></li></ul>
+<div class="mb-fiyat-kutu">
+ <p class="mb-fiyat"><b>${sayi(f[2])} TL</b> <span>+ KDV</span></p>
+ <p class="mb-tane">Toplam fiyat, baskı dahil · ${taneAd} ${para(f[2] / adet)} TL + KDV</p>
+ <a class="dugme wa" href="${waHref}" rel="noopener">${WA_SVG}<span>WhatsApp'tan sipariş verin</span></a>
+ <p class="mb-teslim">${KARGO}Kargoyla teslim edilir.</p>
+</div>
+${kutular.length || ozellik.length ? `<div class="mb-kutular">${kutular.join('')}${ozellik.length ? `<div class="mb-kutu genis"><p class="mb-kutu-bas">Özellikler</p><ul class="mb-ozellik">${ozellik.map(k => `<li>${tSvg(k)}${esc(tAd(k))}</li>`).join('')}</ul></div>` : ''}</div>` : ''}`;
+      if (eylem) { $('[data-mb-toplam]', eylem).textContent = `${sayi(f[2])} TL`; $('[data-mb-adet]', eylem).textContent = `+ KDV · ${sayi(adet)} ${b_}`; $('[data-mb-wa]', eylem).href = waHref; }
+      $$('.mbs-terim [data-terim]').forEach(li => li.classList.toggle('secimde', t.includes(li.dataset.terim)));
     }
     // Değişen boyut sabit kalır; geçerli birleşim yoksa en az boyutu değiştiren birleşime geçilir. Adet, olmayan pakette kalırsa en yakın pakete kayar.
     function duzelt(bi) {
       if (!U.fiyat.some(f => uyar(f, -1))) {
         const aday = U.fiyat.filter(f => f[0][bi] === sec[bi]);
         aday.sort((x, y) => x[0].filter((v, b) => v !== sec[b]).length - y[0].filter((v, b) => v !== sec[b]).length);
-        if (aday[0]) sec = aday[0][0].slice();
+        if (aday[0]) { aday[0][0].forEach((v, b) => { if (v !== sec[b]) degisen.add(b); }); sec = aday[0][0].slice(); }
       }
       const var_ = U.fiyat.filter(f => uyar(f, -1)).map(f => f[1]);
-      if (!var_.includes(adet)) adet = var_.reduce((a, b) => (Math.abs(Math.log(b / adet)) < Math.abs(Math.log(a / adet)) ? b : a), var_[0]);
+      if (!var_.includes(adet)) { adet = var_.reduce((a, b) => (Math.abs(Math.log(b / adet)) < Math.abs(Math.log(a / adet)) ? b : a), var_[0]); degisen.add('adet'); }
     }
-    async function urunSec(slug, kaydir) {
-      await al();
-      U = veri.urunler.find(x => x.slug === slug); if (!U) return;
-      sec = U.fiyat[0][0].slice(); adet = U.fiyat[0][1];
-      kutular.forEach(k => k.setAttribute('aria-pressed', k.dataset.urun === slug));
-      ayar.hidden = false; ciz();
-      if (kok.hasAttribute('data-adres-yaz')) history.replaceState(null, '', '#' + slug);
-      if (kaydir) { const r = ayar.getBoundingClientRect(); if (r.top > innerHeight * .6) ayar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
-    }
-    kutular.forEach(k => k.addEventListener('click', () => urunSec(k.dataset.urun, true)));
-    ayar.addEventListener('click', ev => {
-      const b = ev.target.closest('.mb-sec'); if (!b || b.disabled || !U) return;
+    adimEl.addEventListener('click', ev => {
+      const b = ev.target.closest('.mb-sec, .mb-adet'); if (!b || b.disabled) return;
       if (b.dataset.adet) adet = +b.dataset.adet;
       else { sec[+b.dataset.b] = +b.dataset.o; duzelt(+b.dataset.b); }
-      const sec_ = b.dataset.adet ? `[data-adet="${b.dataset.adet}"]` : `[data-b="${b.dataset.b}"][data-o="${b.dataset.o}"]`;
-      ciz(); const yeni = $('.mb-sec' + sec_, ayar); if (yeni) yeni.focus({ preventScroll: true });
+      const hedef = b.dataset.adet ? `.mb-adet[data-adet="${b.dataset.adet}"]` : `.mb-sec[data-b="${b.dataset.b}"][data-o="${b.dataset.o}"]`;
+      ciz(); const yeni = $(hedef, adimEl); if (yeni) yeni.focus({ preventScroll: true });
     });
-    if (kok.hasAttribute('data-adres-yaz')) { const iz = location.hash.slice(1); if (kutular.some(k => k.dataset.urun === iz)) urunSec(iz, false); }
-  });
+    ciz();
+  }
 
   /* ---------- Ana sayfa: akan kategori şeridi ----------
      Akış CSS ile yapılır (fare bir sıranın üstündeyken o sıra durur); burada yalnız durdur/sürdür düğmesi var
