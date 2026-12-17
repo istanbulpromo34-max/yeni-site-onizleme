@@ -79,7 +79,9 @@
   const dizin = () => dizinSoz || (dizinSoz = fetch(`${TABAN}veri/dizin.json?v=${SURUM}`).then(r => r.json()).then(d => {
     // x[0]: 'promosyon-' öneki atılmış adres; '/' ile başlıyorsa önek yoktur (hediyelik ürünleri)
     d.liste = d.u.map((x, i) => ({ i, s: x[0][0] === '/' ? x[0].slice(1) : 'promosyon-' + x[0], a: x[1], k: x[2], f: x[3], st: x[4], r: x[5] ? (x[5][0] === '/' ? x[5] : d.onek + x[5]) : '', alt: x[6], kol: x[7], rn: x[8], b: x[9], fl: x[10], ek: x[11] || '', na: norm(x[1]), nk: norm(x[2]), n: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]} ${d.tur[d.alt[x[6]][1]]}`), ns: norm(`${x[1]} ${x[11] || ''} ${x[2]} ${d.alt[x[6]][0]}`) }));
-    const BT = { 'Hediyelik Eşya': 'hediyelik', 'Tekstil': 'tekstil', 'Matbaa': 'matbaa', 'Hizmetler': 'hizmet' };
+    // Bölümler karışmaz (17.12.2026): XML'den gelen kendi kataloğumuz (Tekstil ve Matbaa türleri dahil) promosyondur; bayilik ürünleri
+    // Hediyelik Eşya, iş elbisesi tedarikçisi İş Elbiseleri türündedir.
+    const BT = { 'Hediyelik Eşya': 'hediyelik', 'İş Elbiseleri': 'tekstil', 'Hizmetler': 'hizmet' };
     for (const p of d.liste) p.bo = BT[d.tur[d.alt[p.alt][1]]] || 'promosyon';
     d.mbl = (d.mb || []).map(x => ({ a: x[0], s: x[1], f: x[2], na: norm(x[0]) }));
     return d;
@@ -87,7 +89,7 @@
   /* Arama kapsamı (17.12.2026, kullanıcı: "hiçbir kategori seçimi yapılmadan aranıyorsa sadece promosyon gösterilsin"):
      ana sayfada açık bölüm (kutudaki gizli b alanı), öbür sayfalarda sayfanın bölümü (html data-bolum), yoksa promosyon.
      Tam ürün kodu her bölümde aranır. Öbür bölümlerde de sonuç varsa öneri kutusu ve arama sayfası oraya geçişi gösterir. */
-  const BOLUM_AD = { promosyon: 'Kurumsal Promosyon', hediyelik: 'Hediyelik Eşya', matbaa: 'Matbaa Ürünleri', tekstil: 'İş Elbiseleri ve Tekstil' };
+  const BOLUM_AD = { promosyon: 'Kurumsal Promosyon', hediyelik: 'Hediyelik Eşya', matbaa: 'Matbaa Ürünleri', tekstil: 'İş Elbiseleri' };
   const ARA_IPUCU = { hediyelik: 'Hediyelik eşyada arayın: saat, ibrik, vazo…', tekstil: 'İş elbiselerinde arayın: polo, polar, şapka…', matbaa: 'Matbaa ürünlerinde arayın: kartvizit, broşür…' };
   const formBolum = form => (form.elements.b && form.elements.b.value) || document.documentElement.dataset.bolum || 'promosyon';
   const mbAra = (d, q) => { const soz = norm(q).split(' ').filter(Boolean); return soz.length ? d.mbl.filter(x => soz.every(t => x.na.includes(t))) : []; };
@@ -169,7 +171,7 @@
     const anahtar = arac.dataset.liste, izgara = $('[data-izgara]'), statik = $('.sayfalar'), dahaKutu = $('.daha'), sonucEl = $('[data-sonuc]'), sec = $('[data-sirala]'), fd = $('#filtre'), fic = $('[data-filtre-ic]'), bos = $('[data-bos]');
     const adres = new URLSearchParams(location.search), q = adres.get('q') || '';
     const kolAd = adres.get('kol') || ''; let kolBaslik = ''; // cümle kartından: aramayı bir koleksiyonla daralt
-    const araB = anahtar === 'ara' ? (BOLUM_AD[adres.get('b')] || adres.get('b') === 'tumu' ? adres.get('b') : 'promosyon') : ''; let araTum = [];
+    const araB = anahtar === 'ara' ? (BOLUM_AD[adres.get('b')] ? adres.get('b') : 'promosyon') : ''; let araTum = [];
     const kume = ad => new Set((adres.get(ad) || '').split(',').filter(Boolean).map(Number));
     const durum = { sirala: adres.get('sirala') || '', renk: kume('renk'), baski: kume('baski'), stok: adres.get('stok') === '1', eko: adres.get('eko') === '1', min: adres.get('min') || '', max: adres.get('max') || '' };
     const aktif = () => durum.renk.size + durum.baski.size + (durum.stok ? 1 : 0) + (durum.eko ? 1 : 0) + (durum.min || durum.max ? 1 : 0);
@@ -187,7 +189,7 @@
       if (taban) return;
       d = await dizin();
       const tip = anahtar[0], no = +anahtar.slice(1);
-      taban = anahtar === 'ara' ? (araTum = ara(d, q), araB === 'tumu' ? araTum : araTum.filter(p => p.bo === araB)) : d.liste.filter(p => tip === 't' ? d.alt[p.alt][1] === no : tip === 'a' ? p.alt === no : p.kol.includes(no));
+      taban = anahtar === 'ara' ? (araTum = ara(d, q), araTum.filter(p => p.bo === araB)) : d.liste.filter(p => tip === 't' ? d.alt[p.alt][1] === no : tip === 'a' ? p.alt === no : p.kol.includes(no));
       if (anahtar === 'ara' && kolAd) { const k = d.kol.findIndex(x => x[0] === kolAd); kolBaslik = k >= 0 ? d.kol[k][1] : ''; if (k >= 0) taban = taban.filter(p => p.kol.includes(k)); }
     }
     function uygula() {
@@ -283,11 +285,11 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     if (anahtar === 'ara') {
       const oz = $('[data-arama-ozet]');
       if (q) yenile().then(() => {
-        oz.textContent = `“${q}” araması: ${araB === 'tumu' ? 'bütün bölümler' : BOLUM_AD[araB]}${kolBaslik ? ` (${kolBaslik})` : ''}.`; document.title = `${q} – Arama | İstanbul Promo`;
+        oz.textContent = `“${q}” araması: ${BOLUM_AD[araB]}${kolBaslik ? ` (${kolBaslik})` : ''}.`; document.title = `${q} – Arama | İstanbul Promo`;
         const sec = $('[data-bolum-sec]'), say = bolumSay(d, q, araTum), mbs = mbAra(d, q), hepsi = Object.values(say).reduce((a, b) => a + b, 0);
-        const cip = (b, ad, n) => `<a class="cip${b === araB ? ' secili' : ''}" href="${b === 'tumu' ? `${TABAN}arama/?q=${encodeURIComponent(q)}&b=tumu` : aramaAdres(q, b)}"${b === araB ? ' aria-current="page"' : ''}>${esc(ad)} <span>${sayi(n)}</span></a>`;
+        const cip = (b, ad, n) => `<a class="cip${b === araB ? ' secili' : ''}" href="${aramaAdres(q, b)}"${b === araB ? ' aria-current="page"' : ''}>${esc(ad)} <span>${sayi(n)}</span></a>`;
         if (sec && hepsi) {
-          sec.innerHTML = `<div class="bolum-cipler">${cip('tumu', 'Tümü', hepsi)}${Object.keys(BOLUM_AD).filter(b => say[b] || b === araB).map(b => cip(b, BOLUM_AD[b], say[b])).join('')}</div>`
+          sec.innerHTML = `<div class="bolum-cipler">${Object.keys(BOLUM_AD).filter(b => say[b] || b === araB).map(b => cip(b, BOLUM_AD[b], say[b])).join('')}</div>`
             + (araB === 'matbaa' && mbs.length ? `<ul class="mb-sonuc">${mbs.map(x => `<li><a href="${TABAN}${esc(x.s)}"><b>${esc(x.a)}</b><span>${sayi(x.f)} TL'den · baskı dahil, + KDV</span></a></li>`).join('')}</ul>` : '');
           sec.hidden = false;
           if (araB === 'matbaa' && mbs.length && !sonuc.length) bos.hidden = true;
