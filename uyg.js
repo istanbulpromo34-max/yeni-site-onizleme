@@ -564,15 +564,12 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
   if (bolum) {
     const dugmeler = $$('.sekme[aria-controls]', bolum), kahramanB = bolum.closest('.hero');
     const ust = matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-    /* Sıvı cam seçici (17.12.2026, kullanıcı: "butonlar ve seçim animasyonları tam bir likit cam olsun"):
-       açık bölümün altında tek bir koyu cam mercek durur ve bölümden bölüme yayla kayar; giderken hızına göre hareket yönünde
-       uzar, dikine incelir, varınca hafifçe sallanıp oturur (sıvı damla). Fareyle gezinirken açık renkli ikinci bir mercek
-       üzerine gelinen bölüme süzülür; rayın camında imlecin olduğu yer parlar. Kütüphanesiz: yay hesabı burada yapılır,
-       kareler Web Animations API ile oynatılır. Hareket azaltma açıksa yalnız yer değiştirir. */
+    /* Kayan kırmızı zemin: açık bölümün altında durur, bölümden bölüme yayla kayar; giderken hareket yönünde uzar, varınca oturur.
+       Kütüphanesiz: yay hesabı burada yapılır, kareler Web Animations API ile oynatılır. Hareket azaltma açıksa yalnız yer değiştirir. */
     const ray = $('.sekmeler', bolum), az = matchMedia('(prefers-reduced-motion: reduce)');
-    const cam = Object.assign(document.createElement('span'), { className: 'sekme-cam' }), isik = Object.assign(document.createElement('span'), { className: 'sekme-isik' });
-    cam.setAttribute('aria-hidden', 'true'); isik.setAttribute('aria-hidden', 'true');
-    ray.prepend(isik, cam); ray.classList.add('camli');
+    const cam = Object.assign(document.createElement('span'), { className: 'sekme-cam' });
+    cam.setAttribute('aria-hidden', 'true');
+    ray.prepend(cam); ray.classList.add('camli');
     const kutuOl = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const yer = (b, sx = 1, sy = 1) => `translate(${b.x}px, ${b.y}px) scale(${sx}, ${sy})`;
     // Yay (kütle 1, sertlik k, sönüm c), saniyede 60 kare. İlerleme hızı px/ms'ye çevrilip uzamaya dönüşür.
@@ -606,7 +603,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
         : cam.animate([{ transform: yer(b, .55, .55), opacity: 0 }, { transform: yer(b, 1.07, .93), opacity: 1, offset: .5 }, { transform: yer(b, .97, 1.03), offset: .75 }, { transform: yer(b) }], { duration: 460, easing: 'cubic-bezier(.2,.7,.3,1)' });
       camB = b; camA.onfinish = hizala;
     }
-    new ResizeObserver(() => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (d) { camA?.cancel(); camB = boyut(cam, d); cam.style.transform = yer(camB); } isik.classList.remove('gorunur'); }).observe(ray);
+    new ResizeObserver(() => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (d) { camA?.cancel(); camB = boyut(cam, d); cam.style.transform = yer(camB); } }).observe(ray);
     /* Karolar her genişlikte tam satır (17.12.2026, simetri): sütun sayısı panelin gerçek genişliğinden çıkar (karo en az KARO_EN px);
        en çok sütundan üç aşağıya kadar, artan karoyu en aza indiren sayı seçilir; artanlar ("Tümü" karosundan hemen öncekiler) gizlenir,
        "Tümü" hep görünür ve gizlenen türler onun içinde. Böylece yarım satır, kesik ad ya da yan yana yapışan adlar kalmaz. */
@@ -620,19 +617,6 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
       li.forEach((x, i) => { x.hidden = i >= N - 1 - en.art && i < N - 1; });
     }
     new ResizeObserver(() => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (d) diz(document.getElementById(d.getAttribute('aria-controls'))); }).observe(bolum);
-    if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-      let isikB = null, isikA = null;
-      dugmeler.forEach(d => d.addEventListener('pointerenter', () => {
-        if (d.getAttribute('aria-expanded') === 'true') { isik.classList.remove('gorunur'); return; }
-        const b = boyut(isik, d), gorunur = isik.classList.contains('gorunur');
-        isikA?.cancel(); isik.style.transform = yer(b);
-        if (gorunur && isikB && !az.matches) isikA = isik.animate(...yay(isikB, b, { k: 520, c: 34, uzama: .6 }));
-        isik.classList.add('gorunur'); isikB = b;
-      }));
-      dugmeler.forEach(d => d.addEventListener('click', () => isik.classList.remove('gorunur')));
-      ray.addEventListener('pointerleave', () => isik.classList.remove('gorunur'));
-      ray.addEventListener('pointermove', ev => { const r = ray.getBoundingClientRect(); ray.style.setProperty('--mx', `${ev.clientX - r.left}px`); ray.style.setProperty('--my', `${ev.clientY - r.top}px`); });
-    }
     const ac = (d, odak) => {
       dugmeler.forEach(x => {
         const on = x === d, p = document.getElementById(x.getAttribute('aria-controls'));

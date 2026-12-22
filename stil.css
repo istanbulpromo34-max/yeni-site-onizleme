@@ -2,6 +2,12 @@
 :root{
   --bg:#f6f5f2; --kart:#fff; --m:#1c1c1e; --i:#63636a; --c:#e3e1dc; --c2:#efede8;
   --k:#c81c2c; --kk:#a51522; --altin:#b08a2e; --yesil:#177f45; --wa:#0f7d42;
+  /* Düğme renk geçişleri (22.12.2026, kullanıcı: "Google, Apple gibi firmalar kullanıyor ya gradyan"): üstü aydınlık, altı derin.
+     Üst uçta da beyaz yazı 4,5:1 karşıtlığı geçer. -u: fare üstündeyken. */
+  --gk:linear-gradient(180deg,#db2b3c,#a21026); --gk-u:linear-gradient(180deg,#d02334,#8c0c1f);
+  --gm:linear-gradient(180deg,#4a4a53,#18181b); --gm-u:linear-gradient(180deg,#5c5c66,#26262b);
+  --gw:linear-gradient(180deg,#13854a,#0a5f33); --gw-u:linear-gradient(180deg,#107741,#084f2a);
+  --isik:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.12);
   --r:16px; --rb:24px;
   --golge:0 1px 2px rgba(20,20,22,.05),0 10px 28px rgba(20,20,22,.09);
   --golge-b:0 2px 6px rgba(20,20,22,.06),0 24px 60px rgba(20,20,22,.18);
@@ -34,18 +40,18 @@ table{border-collapse:collapse;width:100%}
 /* ---- Düğmeler ---- */
 .dugme{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:650;font-size:16px;line-height:1.1;white-space:nowrap;transition:transform .15s,background-color .15s,box-shadow .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
 .dugme.kucuk{min-height:44px;padding:0 16px;font-size:15px}
-.dugme.ana{background:var(--k);color:#fff}
-.dugme.koyu{background:var(--m);color:#fff}
-.dugme.wa{background:var(--wa);color:#fff}
+.dugme.ana{background:var(--gk);color:#fff;box-shadow:var(--isik),0 8px 18px -10px rgba(165,18,38,.75)}
+.dugme.koyu{background:var(--gm);color:#fff;box-shadow:var(--isik),0 8px 18px -10px rgba(20,20,22,.7)}
+.dugme.wa{background:var(--gw);color:#fff;box-shadow:var(--isik),0 8px 18px -10px rgba(10,95,51,.75)}
 .dugme.cizgi{background:#fff;border-color:var(--c)}
 .dugme.acik{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)}
 .dugme:active{transform:translateY(1px) scale(.985)}
 .yuvarlak{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--c);background:#fff;flex:none;position:relative}
 .yuvarlak.buyuk{width:50px;height:50px}
-.yuvarlak.wa{background:var(--wa);color:#fff;border-color:transparent}
+.yuvarlak.wa{background:var(--gw);color:#fff;border-color:transparent}
 @media(hover:hover){
   .dugme:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(20,20,22,.12)}
-  .dugme.ana:hover{background:var(--kk)} .dugme.cizgi:hover{border-color:var(--m)} .dugme.wa:hover{background:#0b6435}
+  .dugme.ana:hover{background:var(--gk-u)} .dugme.koyu:hover{background:var(--gm-u)} .dugme.cizgi:hover{border-color:var(--m)} .dugme.wa:hover{background:var(--gw-u)}
   .yuvarlak:hover{border-color:var(--m)}
 }
 .cip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--c);font-size:15px;font-weight:550;white-space:nowrap;transition:border-color .15s,background-color .15s,transform .15s}
@@ -196,7 +202,7 @@ dialog.menu{height:90dvh}
 .hero .hero-ara input.ornek-cik::placeholder{opacity:0}
 .hero .hero-ara input:focus{background:#fff;border:0;outline:0;box-shadow:0 0 0 2px var(--k),0 12px 30px -20px rgba(40,34,28,.35)}
 .hero .ara-ikon{display:none}
-.hero .hero-ara button[type=submit]{z-index:3;right:7px;top:7px;width:48px;height:48px;border-radius:999px;background:var(--k);color:#fff;
+.hero .hero-ara button[type=submit]{z-index:3;right:7px;top:7px;width:48px;height:48px;border-radius:999px;background:var(--gk);color:#fff;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -6px rgba(200,28,44,.6);transition:background-color .2s,transform .2s,box-shadow .2s}
 .hero .hero-ara button[type=submit]:active{transform:scale(.94)}
 .hero .ara-yazi{display:none}
@@ -220,7 +226,7 @@ dialog.menu{height:90dvh}
 .giris-a{animation:gir .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--g,0) * 60ms + 40ms)}
 @media(hover:hover){
   .hero .cip:hover{background:rgba(255,255,255,.92)}
-  .hero .hero-ara button[type=submit]:hover{background:var(--kk);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(200,28,44,.7)}
+  .hero .hero-ara button[type=submit]:hover{background:var(--gk-u);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(200,28,44,.7)}
   .hero .hero-ara:hover::before{opacity:1}
 }
 /* Ana sayfada üst çubuktaki arama, büyük arama kutusu ekrandayken gizlenir (aynı kutu iki kez görünmesin); aşağı inince geri gelir. */
@@ -673,57 +679,36 @@ dialog.buyutec::backdrop{background:#fff}
   .karolar.genis .karo b{font-size:15.5px}
 }
 
-/* ---------- Ana sayfa kartının bölüm çubuğu (17.12.2026, kullanıcı: "bar çerçevesi daha likit glass ve kontrastlı olsun") ----------
-   Tek parça cam ray: yarı saydam, arkasını bulanıklaştırır; üstte beyaz ışık çizgisi, dışta ince koyu çizgi (açık zeminde kenarı seçilsin).
-   İçinde dört eşit bölüm (telefonda 2 × 2); açık olan koyu ve kabarık. Yazılar büyük harf ama ince (kullanıcı: "kalın ve kaba olmasın"). */
-.sekmeler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:20px;
-  background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.3));
-  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,.95);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(20,20,22,.13),0 1px 2px rgba(20,20,22,.06),0 14px 30px -18px rgba(20,20,22,.45)}
-@media(min-width:640px){.sekmeler{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.sekme{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;padding:4px 10px;border:0;border-radius:16px;background:transparent;
-  font:inherit;color:var(--m);cursor:pointer;line-height:1.2;text-align:center;-webkit-tap-highlight-color:transparent;
-  transition:background-color .2s,color .2s,box-shadow .2s,transform .12s}
-.sekme>span:first-child{text-transform:uppercase;font-weight:500;font-size:12.5px;letter-spacing:.05em}
-.sekme-ok{display:inline-grid;place-items:center;flex:none;color:var(--k);transition:color .2s}
-.sekme-ok svg{width:14px;height:14px;transform:rotate(90deg);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
-@media(hover:hover){.sekme[aria-expanded=false]:hover{background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(20,20,22,.08),0 6px 14px -8px rgba(20,20,22,.35)}}
-.sekme:active{transform:scale(.98)}
-.sekme[aria-expanded=true]{background:linear-gradient(180deg,#2e2e33,#141416);color:#fff;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.55),0 10px 20px -10px rgba(20,20,22,.7)}
-.sekme[aria-expanded=true] .sekme-ok{color:#fff}
+/* ---------- Ana sayfa kartının bölüm düğmeleri (22.12.2026, kullanıcı: "çok yataya dağılmış, yeteri kadar kontrast bir butona sahip değiller, çok sade") ----------
+   Yan yana dört ayrı koyu düğme: simge, ad, aşağı ok. Açık bölüm marka kırmızısı; kırmızı zemin (.sekme-cam, uyg.js) bölümden bölüme yayla kayar.
+   Telefonda 2 × 2 ve simge solda; 640 px'ten sonra tek sıra ve simge üstte. Yazılar büyük harf ama kaba değil. */
+.sekmeler{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sekme{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:50px;padding:6px 10px;border:0;border-radius:16px;
+  background:var(--gm);color:#fff;font:inherit;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:var(--isik),0 8px 16px -10px rgba(20,20,22,.6);transition:background-color .2s,box-shadow .2s,transform .15s}
+.sekme-simge{display:inline-grid;place-items:center;flex:none}
+.sekme-simge svg{width:21px;height:21px}
+.sekme-ad{text-transform:uppercase;font-weight:600;font-size:12.5px;letter-spacing:.03em;white-space:nowrap}
+.sekme-ok{display:inline-grid;place-items:center;flex:none;opacity:.75}
+.sekme-ok svg{width:13px;height:13px;transform:rotate(90deg);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){.sekme[aria-expanded=false]:hover{background:var(--gm-u);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 22px -12px rgba(20,20,22,.7)}}
+.sekme:active,.sekme[aria-expanded=false]:active{transform:scale(.97)}
+.sekme[aria-expanded=true]{background:var(--gk)}
+.camli .sekme[aria-expanded=true]{background:transparent;box-shadow:none}
+.sekme[aria-expanded=true] .sekme-ok{opacity:1}
 .sekme[aria-expanded=true] .sekme-ok svg{transform:rotate(-90deg)}
 .sekme:focus-visible{outline:2px solid var(--k);outline-offset:2px}
-@media(max-width:359px){.sekme{padding:4px 6px;gap:4px}} /* 320 px'te "İŞ ELBİSELERİ" tek satıra sığsın */
+@media(max-width:359px){.sekme{padding:4px 6px;gap:5px}.sekme-ad{font-size:12px;letter-spacing:-.02em}.sekme-simge svg{width:18px;height:18px}} /* 320 px'te "İŞ ELBİSELERİ" tek satıra sığsın */
+@media(min-width:640px){
+  .sekmeler{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sekme{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;column-gap:4px;row-gap:5px;min-height:64px}
+  .sekme-simge{grid-column:1/-1}
+}
 .sekme-panel[hidden]{display:none}
-/* Sıvı cam seçici (uyg.js "Sıvı cam seçici" ekler, .camli): açık bölümün altında koyu cam mercek (.sekme-cam) yayla kayar;
-   fareyle gezinirken açık cam mercek (.sekme-isik) üzerine gelinen bölüme süzülür; rayda imlecin olduğu yer parlar.
-   Mercek: koyu dumanlı cam (beyaz yazı okunur kalsın), üstte ışık şeridi, köşegen ışık kenarı, altta iç parıltı ve yumuşak gölge. */
-.sekmeler{position:relative;isolation:isolate}
-.sekmeler.camli::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .35s;
-  background:radial-gradient(160px 80px at var(--mx,-300px) var(--my,-300px),rgba(255,255,255,.9),rgba(255,255,255,0) 70%)}
-@media(hover:hover){.sekmeler.camli:hover::before{opacity:1}}
-.camli .sekme{position:relative;z-index:2;transition:color .3s .05s}
-.camli .sekme,.camli .sekme[aria-expanded=true],.camli .sekme[aria-expanded=false]:hover{background:transparent;box-shadow:none}
-.camli .sekme:active{transform:none}
-.sekme-cam,.sekme-isik{position:absolute;left:0;top:0;z-index:1;pointer-events:none;opacity:0;transform-origin:50% 50%;will-change:transform;transition:opacity .2s}
-.sekme-cam.gorunur,.sekme-isik.gorunur{opacity:1}
-.sekme-cam{background:linear-gradient(180deg,rgba(70,70,80,.86) 0%,rgba(30,30,36,.9) 48%,rgba(12,12,15,.94) 100%);
-  -webkit-backdrop-filter:blur(8px) saturate(170%);backdrop-filter:blur(8px) saturate(170%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 -12px 18px -12px rgba(255,255,255,.22),
-    0 0 0 .5px rgba(0,0,0,.6),0 12px 24px -12px rgba(10,10,14,.65),0 3px 6px -2px rgba(10,10,14,.3)}
-.sekme-cam::before{content:"";position:absolute;inset:1px 1px 50%;border-radius:inherit;border-bottom-left-radius:40% 30%;border-bottom-right-radius:40% 30%;
-  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04))}
-.sekme-cam::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
-  background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.35));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.sekme-isik{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.72));
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(20,20,22,.04),0 0 0 1px rgba(20,20,22,.07),0 8px 16px -10px rgba(20,20,22,.4)}
-.camli .sekme>span:first-child{transition:transform .45s cubic-bezier(.3,1.45,.5,1)}
-.camli .sekme[aria-expanded=true]>span:first-child{transform:scale(1.04)}
-.camli .sekme:active>span:first-child{transform:scale(.94);transition-duration:.12s}
-.camli .sekme-ok svg{transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
-@media(prefers-reduced-motion:reduce){.camli .sekme,.camli .sekme>span:first-child,.camli .sekme-ok svg,.sekme-cam,.sekme-isik,.sekmeler.camli::before{transition:none}}
+.sekme-cam{position:absolute;left:0;top:0;z-index:1;pointer-events:none;opacity:0;transform-origin:50% 50%;will-change:transform;transition:opacity .2s;
+  background:var(--gk);box-shadow:var(--isik),0 10px 20px -10px rgba(200,28,44,.7)}
+.sekme-cam.gorunur{opacity:1}
+@media(prefers-reduced-motion:reduce){.sekme,.sekme-ok svg,.sekme-cam{transition:none}}
 /* Sabit fiyat (hediyelik eşya): ürün fotoğrafının köşesinde koyu cam etiket, panel girişinde ve ürün sayfasında aynı etiket */
 .sabit-rozet{display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;font-size:12px;font-weight:680;letter-spacing:.01em;line-height:1.25;white-space:nowrap;
   color:#1d1d21;background:#fff;border:1px solid rgba(20,20,22,.16)}
@@ -1103,16 +1088,21 @@ p,li,dd{text-wrap:pretty}
 .hero.panel-acik .duvar-satir{filter:blur(8px) saturate(.85);opacity:.5;pointer-events:none}
 @media(min-width:900px) and (hover:hover) and (pointer:fine){
   .hero.hero-sekmeli .hero-orta-kap{height:calc(var(--kw) + 50px);align-items:flex-start;z-index:4}
-  /* Kapalıyken kart dört duvar karosu genişliğinde: dört bölüm düğmesi rahat sığar */
-  .hero.hero-sekmeli .cam-panel{width:calc(4 * var(--kw) + 3 * var(--ara));height:auto;min-height:calc(var(--kw) + 42.6px);container-type:inline-size;justify-content:flex-start;padding:14px 18px 16px;
+  /* Kapalıyken kart üç duvar karosu genişliğinde (22.12.2026, eskiden dörttü: "çok yataya dağılmış") */
+  .hero.hero-sekmeli .cam-panel{width:calc(3 * var(--kw) + 2 * var(--ara));height:auto;min-height:calc(var(--kw) + 42.6px);container-type:inline-size;justify-content:flex-start;padding:14px 18px 16px;
     transition:width .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
-  .hero.hero-sekmeli .cam-panel h1{font-size:clamp(18px,3.6cqi,30px)}
+  .hero.hero-sekmeli .cam-panel h1{font-size:clamp(18px,4.4cqi,30px)}
   .hero.hero-sekmeli .cam-panel .cipler{display:none}
   .hero.hero-sekmeli .hero-ara{margin-top:10px}
   .hero.hero-sekmeli .hero-ara input{height:clamp(46px,7cqi,56px)}
-  .hero.hero-sekmeli .sekmeler{margin-top:10px}
-  .hero.hero-sekmeli .sekme{min-height:40px;border-radius:15px}
-  .hero.hero-sekmeli .sekme>span:first-child{font-size:12px}
+  .hero.hero-sekmeli .sekmeler{margin-top:12px}
+  .hero.hero-sekmeli .sekme{min-height:clamp(58px,13cqi,76px);padding:6px 4px;row-gap:7px}
+  .hero.hero-sekmeli .cam-panel:not([data-acik]) .sekme-simge svg{width:24px;height:24px}
+  .hero.hero-sekmeli .sekme-ad{font-size:12px;letter-spacing:.02em}
+  @container (max-width:500px){.hero.hero-sekmeli .sekme-ok{display:none}.hero.hero-sekmeli .sekme-ad{grid-column:1/-1;letter-spacing:0}}
+  /* Panel açılınca kart genişler: düğmeler alçalır, simge ada yanaşır (karolara yer kalsın) */
+  .hero.hero-sekmeli .cam-panel[data-acik] .sekme{display:flex;gap:8px;min-height:46px}
+  .hero.hero-sekmeli .cam-panel[data-acik] .sekme-ad{font-size:12.5px}
   .hero.hero-sekmeli .cam-panel[data-acik]{width:min(1080px,calc(100vw - 64px));max-height:calc(100svh - var(--ust) - 28px);overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 18px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(20,20,22,.08),0 40px 90px -30px rgba(30,24,20,.5)}
   .hero.hero-sekmeli .cam-panel[data-acik] h1{font-size:22px}
