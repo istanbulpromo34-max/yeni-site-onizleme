@@ -607,10 +607,10 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     /* Karolar her genişlikte tam satır (17.12.2026, simetri): sütun sayısı panelin gerçek genişliğinden çıkar (karo en az KARO_EN px);
        en çok sütundan üç aşağıya kadar, artan karoyu en aza indiren sayı seçilir; artanlar ("Tümü" karosundan hemen öncekiler) gizlenir,
        "Tümü" hep görünür ve gizlenen türler onun içinde. Böylece yarım satır, kesik ad ya da yan yana yapışan adlar kalmaz. */
-    const KARO_EN = 86, KARO_ARA = 10;
+    const KARO_ARA = 10;
     function diz(panel) {
       const ul = panel && !panel.hidden && $('.panel-karolar', panel); if (!ul || !ul.clientWidth) return;
-      const li = [...ul.children], N = li.length, enCok = Math.min(N, Math.max(3, Math.floor((ul.clientWidth + KARO_ARA) / (KARO_EN + KARO_ARA))));
+      const KARO_EN = ust.matches ? 76 : 86, li = [...ul.children], N = li.length, enCok = Math.min(N, Math.max(3, Math.floor((ul.clientWidth + KARO_ARA) / (KARO_EN + KARO_ARA))));
       let en = null;
       for (let s = enCok; s >= Math.max(3, enCok - 1); s--) { const art = N % s; if (!en || art < en.art) en = { s, art }; } // sık düzen: en çok iki aday
       ul.style.setProperty('--s', en.s);
@@ -633,7 +633,12 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
         giris.form.dispatchEvent(new Event('bolum'));
       }
       gosterge(d); baslikBolum(yeni || 'promosyon');
-      if (d) diz(document.getElementById(d.getAttribute('aria-controls')));
+      if (d) {
+        const p = document.getElementById(d.getAttribute('aria-controls'));
+        // Masaüstünde pencere ekranın altından taşmaz; sığmazsa kendi içinde kayar
+        if (ust.matches) p.style.setProperty('--pencere', Math.max(260, innerHeight - bolum.getBoundingClientRect().bottom - 24) + 'px');
+        diz(p);
+      }
       if (odak) odak.focus();
     };
     dugmeler.forEach(d => d.addEventListener('click', () => ac(d.getAttribute('aria-expanded') === 'true' ? null : d)));

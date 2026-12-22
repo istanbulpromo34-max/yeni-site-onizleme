@@ -694,7 +694,6 @@ dialog.buyutec::backdrop{background:#fff}
 @media(hover:hover){.sekme[aria-expanded=false]:hover{background:var(--gm-u);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 22px -12px rgba(20,20,22,.7)}}
 .sekme:active,.sekme[aria-expanded=false]:active{transform:scale(.97)}
 .sekme[aria-expanded=true]{background:var(--gk)}
-.camli .sekme[aria-expanded=true]{background:transparent;box-shadow:none}
 .sekme[aria-expanded=true] .sekme-ok{opacity:1}
 .sekme[aria-expanded=true] .sekme-ok svg{transform:rotate(-90deg)}
 .sekme:focus-visible{outline:2px solid var(--k);outline-offset:2px}
@@ -1089,7 +1088,7 @@ p,li,dd{text-wrap:pretty}
 @media(min-width:900px) and (hover:hover) and (pointer:fine){
   .hero.hero-sekmeli .hero-orta-kap{height:calc(var(--kw) + 50px);align-items:flex-start;z-index:4}
   /* Kapalıyken kart üç duvar karosu genişliğinde (22.12.2026, eskiden dörttü: "çok yataya dağılmış") */
-  .hero.hero-sekmeli .cam-panel{width:calc(3 * var(--kw) + 2 * var(--ara));height:auto;min-height:calc(var(--kw) + 42.6px);container-type:inline-size;justify-content:flex-start;padding:14px 18px 16px;
+  .hero.hero-sekmeli .cam-panel{width:max(476px,calc(3 * var(--kw) + 2 * var(--ara)));height:auto;min-height:calc(var(--kw) + 42.6px);container-type:inline-size;justify-content:flex-start;padding:14px 18px 16px;
     transition:width .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
   .hero.hero-sekmeli .cam-panel h1{font-size:clamp(18px,4.4cqi,30px)}
   .hero.hero-sekmeli .cam-panel .cipler{display:none}
@@ -1102,16 +1101,17 @@ p,li,dd{text-wrap:pretty}
   @container (max-width:500px){.hero.hero-sekmeli .sekme-ok{display:none}.hero.hero-sekmeli .sekme-ad{grid-column:1/-1;letter-spacing:0}}
   /* Bölüm yerinde açılır (22.12.2026, kullanıcı: "çok odak kaybediyor, tümleşik değil daha lokal bir şey"): kart büyümez, arka plan bulanıklaşmaz;
      liste kartın hemen altında ayrı bir pencerede açılır, oku tıklanan düğmeyi gösterir. Kısa ekranda pencere kendi içinde kayar. */
-  .hero.hero-sekmeli .sekme-panel{position:absolute;z-index:6;top:calc(100% + 12px);left:50%;width:min(800px,calc(100vw - 48px));margin:0 0 0 calc(min(800px,100vw - 48px) / -2);
+  .hero.hero-sekmeli .sekme-panel{position:absolute;z-index:6;top:calc(100% + 12px);left:50%;width:min(900px,calc(100vw - 48px));margin:0 0 0 calc(min(900px,100vw - 48px) / -2);
     padding:18px 20px 16px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgba(20,20,22,.1),0 30px 70px -20px rgba(20,20,22,.5);
-    max-height:calc(100svh - var(--ust) - var(--kw) - 92px);overflow-y:auto;overscroll-behavior:contain;animation:pencere .22s cubic-bezier(.2,.8,.2,1)}
+    max-height:var(--pencere,none);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;animation:pencere .22s cubic-bezier(.2,.8,.2,1)}
   .hero.hero-sekmeli .cam-panel[data-acik]::after{content:"";position:absolute;z-index:7;top:calc(100% + 5px);left:var(--ok-x,50%);width:16px;height:16px;margin-left:-8px;background:#fff;
     border-radius:4px 0 0;box-shadow:-1px -1px 0 rgba(20,20,22,.1);transform:rotate(45deg);clip-path:polygon(-2px -2px,100% -2px,-2px 100%);pointer-events:none}
   .hero.hero-sekmeli .cam-panel[data-acik=promosyon]{--ok-x:14.5%}
   .hero.hero-sekmeli .cam-panel[data-acik=hediyelik]{--ok-x:38.200%}
   .hero.hero-sekmeli .cam-panel[data-acik=matbaa]{--ok-x:61.800%}
   .hero.hero-sekmeli .cam-panel[data-acik=tekstil]{--ok-x:85.500%}
-  .hero.hero-sekmeli .panel-giris{max-width:none}
+  .hero.hero-sekmeli .panel-giris{max-width:none;font-size:14.5px}
+  @media(max-height:800px){.hero.hero-sekmeli .sekme-panel{padding:12px 18px 10px}.hero.hero-sekmeli .sekme-panel .panel-dugme{margin-top:8px}}
   .hero.hero-sekmeli .panel-karolar{--s:10}
   .hero.hero-sekmeli .kk-ad{font-size:12.5px;letter-spacing:-.005em}
   .hero.hero-sekmeli .kk-gorsel{border-radius:14px}
