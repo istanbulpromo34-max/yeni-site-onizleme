@@ -569,7 +569,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
       const o = orta(ul);
       [...ul.children].forEach(x => {
         const d = Math.max(-3, Math.min(3, (x.offsetLeft + x.offsetWidth / 2 - o) / x.offsetWidth)), m = Math.abs(d), k = x.firstElementChild;
-        k.style.transform = az.matches ? '' : `perspective(1100px) translateX(${(-d * 17).toFixed(2)}%) translateZ(${(-m * 130).toFixed(1)}px) rotateY(${(-Math.max(-1, Math.min(1, d)) * 26).toFixed(1)}deg)`;
+        k.firstElementChild.style.transform = az.matches ? '' : `translate(${(-d * 11).toFixed(2)}%,${(-m * 5).toFixed(2)}%) scale(${(1 - Math.min(m, 2) * .3).toFixed(3)})`;
         k.style.setProperty('--uzak', Math.min(1, m).toFixed(2)); x.style.zIndex = 10 - Math.round(m * 2);
       });
       const n = yakin(ul); if (ul.clientWidth === +ul.dataset.en) ul.dataset.n = n; // boy değişirken kayan konum sayılmaz

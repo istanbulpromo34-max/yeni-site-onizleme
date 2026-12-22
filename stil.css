@@ -910,29 +910,38 @@ p,li,dd{text-wrap:pretty}
 .ayrac:focus-visible{outline:3px solid var(--m);outline-offset:2px;z-index:3}
 @media(hover:hover){.ayrac:not([aria-selected=true]):hover{transform:translateY(3px)}}
 .sahne-ic{position:relative;z-index:2;overflow:hidden;border-radius:0 0 26px 26px;background:linear-gradient(180deg,var(--z1),var(--z2));color:var(--y);box-shadow:0 34px 60px -38px color-mix(in srgb,var(--z2) 80%,#000)}
-/* Sahne ışığı: ortadaki ürünün arkasında yumuşak aydınlık, altında zemin */
-.sahne-ic::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 62% at 50% 40%,rgba(255,255,255,.34),rgba(255,255,255,0) 72%)}
-.sahne-panel{position:relative}
+/* Sahne: ortada kemer biçimli aydınlık niş, ürünün bastığı zemin; ürünler kutusuz, zeminde durur (--h ürün boyu, --ust-pay üst boşluk) */
+.sahne-ic{--h:clamp(196px,56vw,236px);--ust-pay:30px}
+.sahne-ic::before{content:"";position:absolute;pointer-events:none;left:50%;top:16px;width:min(62%,calc(var(--h) * 1.06));height:calc(var(--h) + var(--ust-pay) - 16px);translate:-50% 0;border-radius:999px 999px 0 0;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16))}
+.sahne-ic::after{content:"";position:absolute;pointer-events:none;inset:calc(var(--h) + var(--ust-pay)) 0 0;background:linear-gradient(180deg,rgba(0,0,0,.13),rgba(0,0,0,0) 90px)}
+.ilk[data-acik=tekstil] .sahne-ic::before{background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.35))}
+.sahne-panel{position:relative;z-index:1}
 .sahne-panel[hidden]{display:none}
-.serit{--w:clamp(176px,50vw,212px);list-style:none;margin:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:26px calc(50% - var(--w) / 2) 34px}
+.serit{--w:calc(var(--h) * .84);list-style:none;margin:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:var(--ust-pay) calc(50% - var(--w) / 2) 20px}
 .serit::-webkit-scrollbar{display:none}
-.serit>li{flex:0 0 var(--w);position:relative;scroll-snap-align:center}
-.sk{position:relative;display:block;padding:10px 10px 14px;border-radius:24px;background:#fff;color:var(--m);text-align:center;text-decoration:none;box-shadow:0 26px 34px -22px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.1);will-change:transform}
-.sk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#2b2622;opacity:calc(var(--uzak,0) * .13);pointer-events:none}
-.sk-g{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;overflow:hidden}
-.sk-g img{width:92%;height:92%;object-fit:contain}
-.sk-simge{display:grid;place-items:center;width:100%;height:100%;background:#f4f1ea;color:#4a4c54;border-radius:16px}
-.sk-simge svg{width:42%;height:42%;stroke-width:1.2}
-.sk b{display:block;margin-top:9px;font-size:16.5px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sk-alt{display:block;margin-top:2px;font-size:13.5px;color:var(--i)}
-.sk:focus-visible{outline:3px solid var(--m);outline-offset:3px}
+.serit>li{flex:0 0 var(--w);min-width:0;position:relative;scroll-snap-align:center}
+.sk{display:block;color:inherit;text-align:center;text-decoration:none}
+.sk-g{position:relative;display:flex;align-items:flex-end;justify-content:center;height:var(--h);transform-origin:50% 100%;will-change:transform}
+.sk-g::before{content:"";position:absolute;left:8%;right:8%;bottom:-11px;height:24px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0))}
+.sk-g.yarim::before{display:none}
+.sk-g img{position:relative;width:auto;height:auto;max-width:100%;max-height:96%;object-fit:contain}
+.sk-g .sk-kare{padding:8px;border-radius:18px;background:#fff}
+.sk-simge{position:relative;display:grid;place-items:center;height:78%;aspect-ratio:1;margin-bottom:4%;color:var(--y)}
+.sk-simge svg{width:100%;height:100%;stroke-width:.9}
+/* Yalnız öndeki ürünün adı okunur; yandakilerin adı kaydırdıkça belirir */
+.sk b,.sk-alt{display:block;position:relative;left:50%;width:max-content;translate:-50% 0;opacity:calc(1 - var(--uzak,0) * 2.2)}
+.sk b{margin-top:20px;font-size:25px;font-weight:740;letter-spacing:-.035em;line-height:1.12;white-space:nowrap}
+.sk-alt{margin-top:4px;font-size:15px;color:var(--y2)}
+.sk:focus-visible{outline:0}
+.sk:focus-visible b{outline:3px solid var(--y);outline-offset:4px;border-radius:6px}
+@media(hover:hover){.sk-g img,.sk-simge{transition:translate .35s cubic-bezier(.2,.8,.2,1)}.sk:hover .sk-g :is(img,.sk-simge){translate:0 -6px}}
 .sahne-alt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:0 18px 18px}
 .sahne-alt p{margin:0;font-size:14px;line-height:1.45;color:var(--y2);max-width:54ch}
 .sahne-alt .sabit-rozet{margin-right:7px}
 .sahne-tumu{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 16px 0 18px;border-radius:999px;background:#fff;color:var(--m);font-weight:670;font-size:15px;text-decoration:none;white-space:nowrap;box-shadow:0 10px 20px -14px rgba(0,0,0,.7);transition:background-color .2s}
 .sahne-tumu svg{transition:transform .2s}
 @media(hover:hover){.sahne-tumu:hover svg{transform:translateX(3px)}}
-.sahne-ok{position:absolute;right:16px;bottom:18px;display:flex;gap:8px}
+.sahne-ok{position:absolute;z-index:2;right:16px;bottom:18px;display:flex;gap:8px}
 .sahne-ok[hidden]{display:none}
 .sahne-ok button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--y) 45%,transparent);background:transparent;color:var(--y);cursor:pointer;transition:background-color .2s,opacity .2s}
 .sahne-ok button:first-child svg{transform:rotate(180deg)}
@@ -960,5 +969,7 @@ p,li,dd{text-wrap:pretty}
   .ilk h1{font-size:clamp(38px,4.25vw,58px)}
   .ilk .h1-son{font-size:.7em}
   .ilk .hero-ara{margin-top:28px}
-  .serit{--w:clamp(188px,min(20.5vw,calc(100svh - var(--ust) - 400px)),312px);padding-block:36px 44px}
+  .sahne-ic{--h:clamp(200px,min(25vw,calc(100svh - var(--ust) - 400px)),372px);--ust-pay:40px}
+  .sk b{font-size:clamp(28px,2.6vw,36px)}
+  .sk-alt{font-size:16px}
 }
