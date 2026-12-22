@@ -1082,10 +1082,10 @@ p,li,dd{text-wrap:pretty}
 .hero-sekmeli .sekme-panel{align-self:stretch;margin-top:16px;text-align:center}
 .hero-sekmeli .panel-giris{max-width:62ch;margin-inline:auto;text-wrap:balance}
 .hero-sekmeli .cam-panel[data-acik] .hero-alt{display:none}
-/* Panel açıkken arkadaki kayan kartlar durur ve bulanıklaşır; onlara tıklamak yalnız paneli kapatır (17.12.2026: odak panelde kalsın) */
-.duvar-satir{transition:filter .35s,opacity .35s}
+/* Panel açıkken arkadaki kayan kartlar durur (dikkat dağıtmasın); bulanıklaşmaz ve solmaz. Kartlara tıklamak yalnız paneli kapatır. */
+@keyframes pencere{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
 .hero.panel-acik .akis-serit{animation-play-state:paused}
-.hero.panel-acik .duvar-satir{filter:blur(8px) saturate(.85);opacity:.5;pointer-events:none}
+.hero.panel-acik .duvar-satir{pointer-events:none}
 @media(min-width:900px) and (hover:hover) and (pointer:fine){
   .hero.hero-sekmeli .hero-orta-kap{height:calc(var(--kw) + 50px);align-items:flex-start;z-index:4}
   /* Kapalıyken kart üç duvar karosu genişliğinde (22.12.2026, eskiden dörttü: "çok yataya dağılmış") */
@@ -1097,20 +1097,23 @@ p,li,dd{text-wrap:pretty}
   .hero.hero-sekmeli .hero-ara input{height:clamp(46px,7cqi,56px)}
   .hero.hero-sekmeli .sekmeler{margin-top:12px}
   .hero.hero-sekmeli .sekme{min-height:clamp(58px,13cqi,76px);padding:6px 4px;row-gap:7px}
-  .hero.hero-sekmeli .cam-panel:not([data-acik]) .sekme-simge svg{width:24px;height:24px}
+  .hero.hero-sekmeli .sekme-simge svg{width:24px;height:24px}
   .hero.hero-sekmeli .sekme-ad{font-size:12px;letter-spacing:.02em}
   @container (max-width:500px){.hero.hero-sekmeli .sekme-ok{display:none}.hero.hero-sekmeli .sekme-ad{grid-column:1/-1;letter-spacing:0}}
-  /* Panel açılınca kart genişler: düğmeler alçalır, simge ada yanaşır (karolara yer kalsın) */
-  .hero.hero-sekmeli .cam-panel[data-acik] .sekme{display:flex;gap:8px;min-height:46px}
-  .hero.hero-sekmeli .cam-panel[data-acik] .sekme-ad{font-size:12.5px}
-  .hero.hero-sekmeli .cam-panel[data-acik]{width:min(1080px,calc(100vw - 64px));max-height:calc(100svh - var(--ust) - 28px);overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 18px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 1px rgba(20,20,22,.08),0 40px 90px -30px rgba(30,24,20,.5)}
-  .hero.hero-sekmeli .cam-panel[data-acik] h1{font-size:22px}
-  .hero.hero-sekmeli .cam-panel[data-acik] .panel-giris{max-width:none}
+  /* Bölüm yerinde açılır (22.12.2026, kullanıcı: "çok odak kaybediyor, tümleşik değil daha lokal bir şey"): kart büyümez, arka plan bulanıklaşmaz;
+     liste kartın hemen altında ayrı bir pencerede açılır, oku tıklanan düğmeyi gösterir. Kısa ekranda pencere kendi içinde kayar. */
+  .hero.hero-sekmeli .sekme-panel{position:absolute;z-index:6;top:calc(100% + 12px);left:50%;width:min(800px,calc(100vw - 48px));margin:0 0 0 calc(min(800px,100vw - 48px) / -2);
+    padding:18px 20px 16px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgba(20,20,22,.1),0 30px 70px -20px rgba(20,20,22,.5);
+    max-height:calc(100svh - var(--ust) - var(--kw) - 92px);overflow-y:auto;overscroll-behavior:contain;animation:pencere .22s cubic-bezier(.2,.8,.2,1)}
+  .hero.hero-sekmeli .cam-panel[data-acik]::after{content:"";position:absolute;z-index:7;top:calc(100% + 5px);left:var(--ok-x,50%);width:16px;height:16px;margin-left:-8px;background:#fff;
+    border-radius:4px 0 0;box-shadow:-1px -1px 0 rgba(20,20,22,.1);transform:rotate(45deg);clip-path:polygon(-2px -2px,100% -2px,-2px 100%);pointer-events:none}
+  .hero.hero-sekmeli .cam-panel[data-acik=promosyon]{--ok-x:14.5%}
+  .hero.hero-sekmeli .cam-panel[data-acik=hediyelik]{--ok-x:38.200%}
+  .hero.hero-sekmeli .cam-panel[data-acik=matbaa]{--ok-x:61.800%}
+  .hero.hero-sekmeli .cam-panel[data-acik=tekstil]{--ok-x:85.500%}
+  .hero.hero-sekmeli .panel-giris{max-width:none}
   .hero.hero-sekmeli .panel-karolar{--s:10}
   .hero.hero-sekmeli .kk-ad{font-size:12.5px;letter-spacing:-.005em}
-  /* Kısa pencerede (dizüstü, küçültülmüş tarayıcı) panel açıkken başlık gizlenir: iki satır karo kartın içinde kaydırmasız sığsın */
-  @media(max-height:820px){.hero.hero-sekmeli .cam-panel[data-acik] h1{display:none}.hero.hero-sekmeli .cam-panel[data-acik] .hero-ara{margin-top:0}}
   .hero.hero-sekmeli .kk-gorsel{border-radius:14px}
 }
 .liste-bas .ozet a{text-decoration:underline;text-underline-offset:3px}

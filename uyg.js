@@ -558,7 +558,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
   /* ---------- Ana sayfa kartının bölümleri (17.12.2026: dört bölüm aynı davranır) ----------
      Arama hep üstte. Dört düğmenin hepsi aynı: tıklanınca altındaki panel açılır, yeniden tıklanınca kapanır; birini açmak öbürünü kapatır.
      Esc kapatır; masaüstünde kart duvarın üstüne açıldığı için kartın dışına tıklamak da kapatır.
-     Panel açıkken arkadaki kayan kartlar durur ve bulanıklaşır (.hero.panel-acik): hareket göz ucunda dikkati dağıtmasın, odak panelde kalsın.
+     Panel masaüstünde kartın altında ayrı pencerede açılır; arkadaki kayan kartlar durur (.hero.panel-acik): hareket göz ucunda dikkati dağıtmasın, odak panelde kalsın.
      Adresteki #hediyelik, #matbaa gibi bir iz o paneli açar. */
   const bolum = $('[data-bolumler]');
   if (bolum) {
