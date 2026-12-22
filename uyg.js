@@ -90,7 +90,7 @@
      ana sayfada açık bölüm (kutudaki gizli b alanı), öbür sayfalarda sayfanın bölümü (html data-bolum), yoksa promosyon.
      Tam ürün kodu her bölümde aranır. Öbür bölümlerde de sonuç varsa öneri kutusu ve arama sayfası oraya geçişi gösterir. */
   const BOLUM_AD = { promosyon: 'Kurumsal Promosyon', hediyelik: 'Hediyelik Eşya', matbaa: 'Matbaa Ürünleri', tekstil: 'İş Elbiseleri' };
-  const ARA_IPUCU = { hediyelik: 'Hediyelik eşyada arayın: saat, ibrik, vazo…', tekstil: 'İş elbiselerinde arayın: polo, polar, şapka…', matbaa: 'Matbaa ürünlerinde arayın: kartvizit, broşür…' };
+  const ARA_IPUCU = { hediyelik: 'Saat, ibrik, vazo ara…', tekstil: 'Polo, polar, şapka ara…', matbaa: 'Kartvizit, broşür ara…' };
   const formBolum = form => (form.elements.b && form.elements.b.value) || document.documentElement.dataset.bolum || 'promosyon';
   const mbAra = (d, q) => { const soz = norm(q).split(' ').filter(Boolean); return soz.length ? d.mbl.filter(x => soz.every(t => x.na.includes(t))) : []; };
   const bolumSay = (d, q, tum) => Object.fromEntries(Object.keys(BOLUM_AD).map(b => [b, tum.filter(p => p.bo === b).length + (b === 'matbaa' ? mbAra(d, q).length : 0)]));
@@ -521,7 +521,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     }, 3200);
   }
 
-  /* ---------- Ana sayfa ilk ekranı: büyük arama ekrandayken üst çubuktaki arama gizlenir; akan sıralar fareye tepki verir ---------- */
+  /* ---------- Ana sayfa ilk ekranı: büyük arama ekrandayken üst çubuktaki arama gizlenir ---------- */
   const buyukAra = $('.hero-ara'), ustCubuk = $('.ust');
   if (buyukAra && ustCubuk && 'IntersectionObserver' in window) {
     new IntersectionObserver(([g]) => {
@@ -530,7 +530,6 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
       ustCubuk.classList.toggle('ara-gizli', gizle);
     }, { rootMargin: '-64px 0px 0px 0px' }).observe(buyukAra);
   }
-  // 17.12.2026: duvarın fareyle kayması ve cam paneldeki imleç ışığı kaldırıldı (gösteriş efekti; sıralar kendi akışıyla kayar).
 
   /* ---------- Sekmeler (ürünler menüsü gibi gerçek sekme listeleri) ----------
      Ok tuşlarıyla gezilir, Home/End uçlara gider. Adresteki bir iz (#ad) o sekmeyi açar. */
@@ -542,6 +541,7 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
         x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (p) p.hidden = !on;
       });
       if (odak) t.focus();
+      t.dispatchEvent(new Event('sekme', { bubbles: true }));
     };
     sekmeler.forEach((t, i) => {
       t.addEventListener('click', () => sec(t));
@@ -555,100 +555,56 @@ ${baskiSay.size ? `<section><h3>Baskı yöntemi</h3><div class="secenekler">${[.
     if (hedef) sec(hedef);
   });
 
-  /* ---------- Ana sayfa kartının bölümleri (17.12.2026: dört bölüm aynı davranır) ----------
-     Arama hep üstte. Dört düğmenin hepsi aynı: tıklanınca altındaki panel açılır, yeniden tıklanınca kapanır; birini açmak öbürünü kapatır.
-     Esc kapatır; masaüstünde kart duvarın üstüne açıldığı için kartın dışına tıklamak da kapatır.
-     Panel masaüstünde kartın altında ayrı pencerede açılır; arkadaki kayan kartlar durur (.hero.panel-acik): hareket göz ucunda dikkati dağıtmasın, odak panelde kalsın.
-     Adresteki #hediyelik, #matbaa gibi bir iz o paneli açar. */
+  /* ---------- Ana sayfa sahnesi (22.12.2026) ----------
+     Dört ayraç gerçek sekme listesidir (yukarıdaki [role=tablist]); seçilince sahnenin rengi, başlık ve arama kapsamı değişir.
+     Şerit yerel yatay kaydırmadır; burada yalnız her kartın ortaya uzaklığından derinliği hesaplanır (ortadaki önde, yandakiler geride ve dönük).
+     Kendiliğinden akmaz; oklar, parmak, tekerlek ve klavyeyle gezilir. Adresteki #hediyelik, #matbaa gibi bir iz o bölümü açar. */
   const bolum = $('[data-bolumler]');
   if (bolum) {
-    const dugmeler = $$('.sekme[aria-controls]', bolum), kahramanB = bolum.closest('.hero');
-    const ust = matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-    /* Kayan kırmızı zemin: açık bölümün altında durur, bölümden bölüme yayla kayar; giderken hareket yönünde uzar, varınca oturur.
-       Kütüphanesiz: yay hesabı burada yapılır, kareler Web Animations API ile oynatılır. Hareket azaltma açıksa yalnız yer değiştirir. */
-    const ray = $('.sekmeler', bolum), az = matchMedia('(prefers-reduced-motion: reduce)');
-    const cam = Object.assign(document.createElement('span'), { className: 'sekme-cam' });
-    cam.setAttribute('aria-hidden', 'true');
-    ray.prepend(cam); ray.classList.add('camli');
-    const kutuOl = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
-    const yer = (b, sx = 1, sy = 1) => `translate(${b.x}px, ${b.y}px) scale(${sx}, ${sy})`;
-    // Yay (kütle 1, sertlik k, sönüm c), saniyede 60 kare. İlerleme hızı px/ms'ye çevrilip uzamaya dönüşür.
-    const yay = (a, b, { k = 360, c = 25, uzama = 1 } = {}) => {
-      const kare = [], dx = b.x - a.x, dy = b.y - a.y, yatay = Math.abs(dx) >= Math.abs(dy), yol = Math.hypot(dx, dy) || 1;
-      let x = 0, v = 0, t = 0;
-      while (t < 1.4) {
-        v += (-k * (x - 1) - c * v) / 60; x += v / 60; t += 1 / 60;
-        const u = Math.min(.2, Math.abs(v) * yol / 1000 * .055) * uzama;
-        kare.push({ transform: yer({ x: a.x + dx * x, y: a.y + dy * x }, yatay ? 1 + u : 1 - u * .5, yatay ? 1 - u * .5 : 1 + u) });
-        if (t > .2 && Math.abs(x - 1) < .002 && Math.abs(v) < .03) break;
-      }
-      kare.push({ transform: yer(b) });
-      return [kare, { duration: kare.length * 1000 / 60, easing: 'linear' }];
-    };
-    let camB = null, camA = null;
-    // Kart genişlerken (masaüstünde açılınca) düğmelerin yeri değişir: hareket bitince ve kartın genişleme geçişi bitince yeniden hizalanır.
-    const hizala = () => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (!d) return; const b = boyut(cam, d); if (camB && b.x === camB.x && b.y === camB.y && b.w === camB.w) return; camA?.cancel(); camB = b; cam.style.transform = yer(b); };
-    bolum.addEventListener('transitionend', ev => { if (ev.target === bolum) { hizala(); diz(document.getElementById(bolum.dataset.acik ? 'panel-' + bolum.dataset.acik : '')); } });
-    const boyut = (el, d) => { const b = kutuOl(d); el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; el.style.borderRadius = getComputedStyle(d).borderRadius; return b; };
-    function gosterge(d) {
-      camA?.cancel();
-      if (!d) {
-        if (camB && !az.matches) { camA = cam.animate([{ transform: yer(camB), opacity: 1 }, { transform: yer(camB, .82, .82), opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)' }); }
-        cam.classList.remove('gorunur'); camB = null; return;
-      }
-      const b = boyut(cam, d);
-      cam.style.transform = yer(b); cam.classList.add('gorunur');
-      if (az.matches) { camB = b; return; }
-      camA = camB ? cam.animate(...yay(camB, b))
-        : cam.animate([{ transform: yer(b, .55, .55), opacity: 0 }, { transform: yer(b, 1.07, .93), opacity: 1, offset: .5 }, { transform: yer(b, .97, 1.03), offset: .75 }, { transform: yer(b) }], { duration: 460, easing: 'cubic-bezier(.2,.7,.3,1)' });
-      camB = b; camA.onfinish = hizala;
-    }
-    new ResizeObserver(() => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (d) { camA?.cancel(); camB = boyut(cam, d); cam.style.transform = yer(camB); } }).observe(ray);
-    /* Karolar her genişlikte tam satır (17.12.2026, simetri): sütun sayısı panelin gerçek genişliğinden çıkar (karo en az KARO_EN px);
-       en çok sütundan üç aşağıya kadar, artan karoyu en aza indiren sayı seçilir; artanlar ("Tümü" karosundan hemen öncekiler) gizlenir,
-       "Tümü" hep görünür ve gizlenen türler onun içinde. Böylece yarım satır, kesik ad ya da yan yana yapışan adlar kalmaz. */
-    const KARO_ARA = 10;
-    function diz(panel) {
-      const ul = panel && !panel.hidden && $('.panel-karolar', panel); if (!ul || !ul.clientWidth) return;
-      const KARO_EN = ust.matches ? 76 : 86, li = [...ul.children], N = li.length, enCok = Math.min(N, Math.max(3, Math.floor((ul.clientWidth + KARO_ARA) / (KARO_EN + KARO_ARA))));
-      let en = null;
-      for (let s = enCok; s >= Math.max(3, enCok - 1); s--) { const art = N % s; if (!en || art < en.art) en = { s, art }; } // sık düzen: en çok iki aday
-      ul.style.setProperty('--s', en.s);
-      li.forEach((x, i) => { x.hidden = i >= N - 1 - en.art && i < N - 1; });
-    }
-    new ResizeObserver(() => { const d = dugmeler.find(x => x.getAttribute('aria-expanded') === 'true'); if (d) diz(document.getElementById(d.getAttribute('aria-controls'))); }).observe(bolum);
-    const ac = (d, odak) => {
-      dugmeler.forEach(x => {
-        const on = x === d, p = document.getElementById(x.getAttribute('aria-controls'));
-        x.setAttribute('aria-expanded', on); if (p) p.hidden = !on;
+    const az = matchMedia('(prefers-reduced-motion: reduce)'), oklar = $('.sahne-ok', bolum), serit = () => $('.sahne-panel:not([hidden]) .serit', bolum);
+    let kare = 0;
+    const orta = ul => ul.scrollLeft + ul.clientWidth / 2;
+    const yakin = ul => { const o = orta(ul); let en = 0, f = 1e9; [...ul.children].forEach((x, i) => { const d = Math.abs(x.offsetLeft + x.offsetWidth / 2 - o); if (d < f) { f = d; en = i; } }); return en; };
+    const derinlik = ul => {
+      const o = orta(ul);
+      [...ul.children].forEach(x => {
+        const d = Math.max(-3, Math.min(3, (x.offsetLeft + x.offsetWidth / 2 - o) / x.offsetWidth)), m = Math.abs(d), k = x.firstElementChild;
+        k.style.transform = az.matches ? '' : `perspective(1100px) translateX(${(-d * 17).toFixed(2)}%) translateZ(${(-m * 130).toFixed(1)}px) rotateY(${(-Math.max(-1, Math.min(1, d)) * 26).toFixed(1)}deg)`;
+        k.style.setProperty('--uzak', Math.min(1, m).toFixed(2)); x.style.zIndex = 10 - Math.round(m * 2);
       });
-      if (d) bolum.dataset.acik = d.id.replace(/^sekme-/, ''); else delete bolum.dataset.acik;
-      if (kahramanB) kahramanB.classList.toggle('panel-acik', !!d);
-      // Arama kapsamı açık bölüm olur; bölüm yoksa promosyon (gizli alan boş)
-      const yeni = d ? d.id.replace(/^sekme-/, '') : '', bAlan = $('input[name=b]', bolum), giris = $('.hero-ara input[type=search]', bolum);
-      if (bAlan) bAlan.value = yeni === 'promosyon' ? '' : yeni;
-      if (giris) {
-        if (ARA_IPUCU[yeni]) { giris.dataset.kilit = '1'; giris.placeholder = ARA_IPUCU[yeni]; }
-        else if (giris.dataset.kilit) { delete giris.dataset.kilit; giris.placeholder = JSON.parse(giris.dataset.ornek || '["Ürün adı ya da kodu"]')[0]; }
-        giris.form.dispatchEvent(new Event('bolum'));
-      }
-      gosterge(d); baslikBolum(yeni || 'promosyon');
-      if (d) {
-        const p = document.getElementById(d.getAttribute('aria-controls'));
-        // Masaüstünde pencere ekranın altından taşmaz; sığmazsa kendi içinde kayar
-        if (ust.matches) p.style.setProperty('--pencere', Math.max(260, innerHeight - bolum.getBoundingClientRect().bottom - 24) + 'px');
-        diz(p);
-      }
-      if (odak) odak.focus();
+      const n = yakin(ul); if (ul.clientWidth === +ul.dataset.en) ul.dataset.n = n; // boy değişirken kayan konum sayılmaz
+      oklar.children[0].disabled = n === 0; oklar.children[1].disabled = n === ul.children.length - 1;
     };
-    dugmeler.forEach(d => d.addEventListener('click', () => ac(d.getAttribute('aria-expanded') === 'true' ? null : d)));
-    document.addEventListener('keydown', ev => {
-      if (ev.key !== 'Escape' || !bolum.dataset.acik) return;
-      ac(null, bolum.contains(document.activeElement) ? $('#sekme-' + bolum.dataset.acik) : null);
+    const ciz = () => { kare ||= requestAnimationFrame(() => { kare = 0; const ul = serit(); if (ul) derinlik(ul); }); };
+    const git = (ul, n, yumusak = true) => { const x = ul.children[Math.max(0, Math.min(ul.children.length - 1, n))]; if (x) ul.scrollTo({ left: x.offsetLeft + x.offsetWidth / 2 - ul.clientWidth / 2, behavior: yumusak && !az.matches ? 'smooth' : 'instant' }); };
+    $$('.serit', bolum).forEach(ul => {
+      ul.addEventListener('scroll', ciz, { passive: true });
+      // Yandaki karta basınca önce öne gelir, öndeki karta basınca sayfası açılır (fareyle; klavye ve yeni sekme her zaman açar)
+      ul.addEventListener('click', ev => {
+        const li = ev.target.closest('.serit>li'); if (!li || !ev.detail || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+        const n = [...ul.children].indexOf(li); if (n !== yakin(ul)) { ev.preventDefault(); git(ul, n); }
+      });
+      ul.addEventListener('focusin', ev => { const li = ev.target.closest('.serit>li'); if (li && ev.target.matches(':focus-visible')) git(ul, [...ul.children].indexOf(li)); });
     });
-    document.addEventListener('click', ev => { if (bolum.dataset.acik && ust.matches && !ev.composedPath().includes(bolum)) ac(null); });
-    const izdenAc = () => { const iz = location.hash.slice(1), d = iz && dugmeler.find(x => x.id === 'sekme-' + iz); if (d) ac(d); };
-    izdenAc(); addEventListener('hashchange', izdenAc);
+    oklar.hidden = false;
+    oklar.addEventListener('click', ev => { const b = ev.target.closest('[data-git]'), ul = serit(); if (b && ul) git(ul, yakin(ul) + +b.dataset.git); });
+    const ac = id => {
+      bolum.dataset.acik = id;
+      const bAlan = $('input[name=b]', bolum), giris = $('.hero-ara input[type=search]', bolum);
+      bAlan.value = id === 'promosyon' ? '' : id;
+      if (ARA_IPUCU[id]) { giris.dataset.kilit = '1'; giris.placeholder = ARA_IPUCU[id]; }
+      else if (giris.dataset.kilit) { delete giris.dataset.kilit; giris.placeholder = JSON.parse(giris.dataset.ornek)[0]; }
+      giris.form.dispatchEvent(new Event('bolum'));
+      baslikBolum(id);
+      const ul = serit(); if (!ul) return;
+      ul.dataset.en = ul.clientWidth; git(ul, +(ul.dataset.n || 2), false); // iki yanı da dolu başlasın; dönünce kaldığı yerde
+      derinlik(ul);
+    };
+    const izdenAc = () => { const t = document.getElementById('sekme-' + location.hash.slice(1)); if (t && bolum.contains(t)) t.click(); };
+    bolum.addEventListener('sekme', ev => ac(ev.target.id.replace(/^sekme-/, '')));
+    ac($('.ayrac[aria-selected=true]', bolum).id.replace(/^sekme-/, ''));
+    addEventListener('hashchange', izdenAc);
+    new ResizeObserver(() => { const ul = serit(); if (ul && ul.clientWidth !== +ul.dataset.en) { ul.dataset.en = ul.clientWidth; git(ul, +(ul.dataset.n || 2), false); derinlik(ul); } }).observe($('.sahne', bolum));
   }
 
   /* ---------- Matbaa ürün sayfası (/matbaa/<ad>/): seçenek → adet → toplam fiyat ----------
@@ -771,16 +727,6 @@ ${kutular.length || ozellik.length ? `<div class="mb-kutular">${kutular.join('')
       ciz(); const yeni = $(hedef, adimEl); if (yeni) yeni.focus({ preventScroll: true });
     });
     ciz();
-  }
-
-  /* ---------- Ana sayfa: akan kategori şeridi ----------
-     Akış CSS ile yapılır (fare bir sıranın üstündeyken o sıra durur); burada yalnız durdur/sürdür düğmesi var
-     (kendiliğinden hareket eden içerik durdurulabilmeli). */
-  const akis = $('[data-akis]');
-  if (akis) {
-    const dur = $('.akis-dur', akis);
-    dur.hidden = false;
-    dur.addEventListener('click', () => { const d = akis.classList.toggle('durdu'); dur.setAttribute('aria-pressed', d); akis.closest('.hero')?.classList.toggle('durdu', d); });
   }
 
   isaretle();
